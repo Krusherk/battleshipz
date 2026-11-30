@@ -1,0 +1,899 @@
+@import url('https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Pirata+One&family=IM+Fell+English:ital@0;1&display=swap');
+
+/* ==========================================================================
+   Confidential Battleship — "Battle At Sea" pirate theme
+   Portrait-first, dark wood + gold rope frame, parchment panels,
+   turquoise sea. 6x6 boards.
+   ========================================================================== */
+
+:root {
+  --wood-dark: #2e1a0c;
+  --wood: #3a2312;
+  --wood-mid: #5a3a1e;
+  --wood-light: #7a5230;
+  --rope-gold: #d9b64a;
+  --rope-dark: #7a5c14;
+  --rope-light: #f0d67a;
+  --parchment: #e8d5a8;
+  --parchment-dark: #d9c48f;
+  --parchment-ink: #3a2312;
+  --sea-1: #57c4d6;
+  --sea-2: #2a9db5;
+  --sea-3: #1e7f9e;
+  --sea-deep: #0d3542;
+  --gold: #d9a441;
+  --ink: #241408;
+  --red: #b8442c;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; padding: 0; }
+
+body {
+  /* Dark wood, plain — the full generated background does NOT work as a
+     page backdrop: it is a portrait 10x10 board, and `cover` on a wide
+     screen zooms it into a giant slice of its 10x10 grid behind the app.
+     The generated background is used where it fits instead: header.png
+     and sea-tile.png. (Its bottom panel could not be sliced cleanly —
+     the parchment strip is only ~60px tall before the baked Auto Deploy
+     button starts — so the bottom panel stays plain parchment.) */
+  background:
+    radial-gradient(120% 90% at 50% 0%, #4a2f16 0%, #2e1a0c 55%, #1c0f05 100%);
+  color: var(--parchment);
+  font-family: 'IM Fell English', Georgia, 'Times New Roman', serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+button:focus-visible { outline: 3px solid var(--rope-light); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ */
+/* App shell: outer wood + rope frame                                 */
+/* ------------------------------------------------------------------ */
+
+.bs-app {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 10px 10px 24px;
+  min-height: 100vh;
+}
+
+.bs-frame {
+  border-radius: 16px;
+  padding: 7px;
+  background:
+    radial-gradient(circle at 12px 12px, #f0d67a 0 5px, #7a5c14 6px 8px, transparent 9px),
+    radial-gradient(circle at calc(100% - 12px) 12px, #f0d67a 0 5px, #7a5c14 6px 8px, transparent 9px),
+    radial-gradient(circle at 12px calc(100% - 12px), #f0d67a 0 5px, #7a5c14 6px 8px, transparent 9px),
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), #f0d67a 0 5px, #7a5c14 6px 8px, transparent 9px),
+    repeating-linear-gradient(45deg, #d9b64a 0 5px, #7a5c14 5px 10px, #f0d67a 10px 13px, #8a6d1f 13px 18px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(0, 0, 0, 0.35);
+}
+
+.bs-inner {
+  border-radius: 10px;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0 2px, transparent 2px 64px),
+    repeating-linear-gradient(90deg, rgba(255, 220, 160, 0.06) 0 1px, transparent 1px 64px),
+    linear-gradient(180deg, #5a3a1c 0%, #3a2312 45%, #241408 100%);
+  border: 2px solid #1c0f05;
+  padding: 10px 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Parchment panels (faint old-map contour lines)                     */
+/* ------------------------------------------------------------------ */
+
+.parchment {
+  background-color: var(--parchment);
+  background-image:
+    radial-gradient(120% 100% at 50% 0%, rgba(255, 248, 220, 0.55) 0%, transparent 55%),
+    radial-gradient(100% 100% at 50% 100%, rgba(120, 84, 32, 0.28) 0%, transparent 60%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='320' height='220'><g fill='none' stroke='%23a98f56' stroke-opacity='0.30' stroke-width='1.2'><path d='M-10,36 C60,16 120,66 190,42 S300,56 330,36'/><path d='M-10,86 C70,66 140,116 210,92 S300,106 330,90'/><path d='M-10,146 C80,126 150,176 230,146 S310,166 330,146'/><path d='M-10,196 C90,176 170,206 250,186 S310,200 330,190'/><circle cx='268' cy='52' r='14'/><circle cx='268' cy='52' r='24'/></g></svg>");
+  background-size: auto, auto, 320px 220px;
+  color: var(--parchment-ink);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px rgba(90, 58, 30, 0.35), inset 0 0 26px rgba(120, 84, 32, 0.25);
+}
+
+/* ------------------------------------------------------------------ */
+/* Header: parchment bar, home / logo / help                          */
+/* ------------------------------------------------------------------ */
+
+/* Generated header (from the generated full-screen background): the
+   parchment header + Battle At Sea bubble logo + skull flag are baked
+   into the image. Home / "?" are transparent hotspots over the baked
+   corners — they draw nothing themselves. */
+.bs-header-gen {
+  position: relative;
+  /* Edge-to-edge inside the rope frame, like the reference: the header
+     spans the full width of the inner wood panel instead of sitting
+     inset with a wood border around it. Its own baked rope border
+     becomes the top frame. */
+  margin: -10px -10px 0;
+  border-radius: 10px 10px 0 0;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px rgba(90, 58, 30, 0.35), inset 0 0 26px rgba(120, 84, 32, 0.25);
+}
+.bs-header-img { display: block; width: 100%; height: auto; }
+.bs-header-hotspot {
+  position: absolute;
+  top: 6%;
+  height: 55%;
+  width: 13%;
+  background: transparent;
+  border-radius: 8px;
+}
+.bs-header-hotspot:hover { background: rgba(255, 248, 220, 0.12); }
+.bs-header-home { left: 2%; }
+.bs-header-help { right: 2%; }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.bs-header {
+  position: relative;
+  display: grid;
+  grid-template-columns: 52px 1fr 52px;
+  align-items: center;
+  padding: 10px 8px 12px;
+  overflow: hidden;
+}
+
+.bs-header-corner {
+  width: 46px;
+  height: 46px;
+  border-radius: 0 0 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, rgba(255, 248, 220, 0.5), rgba(120, 84, 32, 0.18));
+  box-shadow: inset 0 0 0 2px rgba(90, 58, 30, 0.4);
+  color: var(--parchment-ink);
+  z-index: 2;
+}
+.bs-header-corner:last-child { border-radius: 0 0 0 16px; }
+.bs-header-corner:hover { background: linear-gradient(180deg, rgba(255, 248, 220, 0.75), rgba(120, 84, 32, 0.25)); }
+.bs-header-corner svg { width: 26px; height: 26px; }
+.bs-header-corner .help-mark {
+  font-family: 'Pirata One', 'IM Fell English', Georgia, serif;
+  font-size: 30px;
+  line-height: 1;
+}
+
+.bs-logo-wrap {
+  position: relative;
+  text-align: center;
+  padding-top: 34px;
+  z-index: 1;
+}
+
+.bs-flag { position: absolute; top: -8px; left: 50%; transform: translateX(-2px) rotate(6deg); width: 72px; height: 54px; z-index: 2; }
+
+.bs-logo {
+  position: relative;
+  font-family: 'Luckiest Guy', 'IM Fell English', Georgia, serif;
+  font-size: clamp(38px, 11vw, 56px);
+  line-height: 0.95;
+  letter-spacing: 1px;
+  margin: 0;
+  z-index: 2;
+  white-space: nowrap;
+  /* chunky bubble letters: warm brown fill, thick cream outline,
+     dark drop shadow — like the reference, NOT gothic Pirata One */
+  color: #7a4a1a;
+  -webkit-text-stroke: 2px #f7ead0;
+  paint-order: stroke fill;
+  text-shadow:
+    0 3px 0 #3a2312,
+    0 6px 12px rgba(42, 24, 10, 0.5);
+}
+.bs-logo .logo-word { display: inline-block; }
+.bs-logo .logo-battle { transform: rotate(-2.5deg); }
+.bs-logo .logo-sea { transform: rotate(2deg); }
+.bs-logo .logo-at {
+  color: #d9a441;
+  -webkit-text-stroke: 1.6px #f7ead0;
+  font-size: 0.58em;
+  vertical-align: middle;
+  transform: rotate(-4deg);
+  display: inline-block;
+  text-shadow: 0 2px 0 #3a2312, 0 4px 8px rgba(42, 24, 10, 0.5);
+}
+
+/* white smoke / cloud puffs hugging the lettering */
+.bs-smoke { position: absolute; z-index: 1; pointer-events: none; }
+.bs-smoke span {
+  position: absolute;
+  display: block;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.75) 45%, rgba(255, 255, 255, 0) 72%);
+  border-radius: 50%;
+  filter: blur(1px);
+  animation: smoke-drift 6s ease-in-out infinite alternate;
+}
+.bs-smoke span:nth-child(1) { width: 46px; height: 30px; left: -8px; top: 6px; }
+.bs-smoke span:nth-child(2) { width: 34px; height: 24px; left: 26px; top: -6px; animation-delay: -2s; }
+.bs-smoke span:nth-child(3) { width: 40px; height: 26px; right: 6px; top: 2px; animation-delay: -4s; }
+.bs-smoke span:nth-child(4) { width: 28px; height: 20px; right: 34px; top: -8px; animation-delay: -1s; }
+.bs-smoke-left { left: 2%; top: 38%; width: 70px; height: 30px; }
+.bs-smoke-right { right: 2%; top: 38%; width: 70px; height: 30px; }
+
+@keyframes smoke-drift {
+  from { transform: translateY(0) scale(1); opacity: 0.9; }
+  to { transform: translateY(-4px) scale(1.08); opacity: 0.65; }
+}
+
+.bs-tagline {
+  text-align: center;
+  font-style: italic;
+  font-size: 14px;
+  color: #6b4a22;
+  margin: 2px 0 0;
+  position: relative;
+  z-index: 2;
+}
+
+/* ------------------------------------------------------------------ */
+/* Boards                                                             */
+/* ------------------------------------------------------------------ */
+
+.board-shell { width: 100%; min-width: 0; }
+
+.board-title {
+  text-align: center;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-weight: bold;
+  font-size: 20px;
+  letter-spacing: 3px;
+  color: var(--rope-light);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+  margin: 2px 0 6px;
+}
+
+.board-frame {
+  background: linear-gradient(180deg, #2a180a, #1c0f05);
+  border-radius: 6px;
+  padding: 6px 4px;
+  box-shadow: inset 0 0 0 2px rgba(217, 182, 74, 0.35), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.axis-row {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding: 0 22px;
+  height: 24px;
+  background: linear-gradient(180deg, #3a2312, #241408);
+}
+.axis-col {
+  display: flex;
+  flex-direction: column;
+  width: 22px;
+  background: linear-gradient(90deg, #3a2312, #241408);
+}
+.axis-label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fdf6e0;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-weight: bold;
+  font-size: 17px;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  user-select: none;
+}
+
+.board-middle {
+  display: grid;
+  grid-template-columns: 22px 1fr 22px;
+  align-items: stretch;
+}
+
+.sea-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  padding: 2px;
+  /* real rippled sea, cut from the generated background */
+  background: url('/assets/background/sea-tile.png') repeat;
+  background-size: 84px 84px;
+  border: 3px solid #170c04;
+  border-radius: 3px;
+  aspect-ratio: 1 / 1;
+  box-shadow: inset 0 0 24px rgba(4, 40, 56, 0.8);
+  overflow: hidden;
+}
+
+/* water ripple texture over the whole sea */
+.sea-grid::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, 0.22) 0%, transparent 26%),
+    radial-gradient(circle at 78% 68%, rgba(255, 255, 255, 0.14) 0%, transparent 30%),
+    radial-gradient(circle at 55% 85%, rgba(255, 255, 255, 0.10) 0%, transparent 24%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.10 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+  background-size: auto, auto, auto, 140px 140px;
+}
+
+.sea-cell {
+  position: relative;
+  z-index: 1;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 1px;
+  /* translucent turquoise over the real sea texture underneath */
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, transparent 30%),
+    linear-gradient(160deg, rgba(79, 192, 212, 0.42) 0%, rgba(42, 157, 181, 0.42) 48%, rgba(23, 122, 150, 0.52) 100%);
+  box-shadow: inset 0 0 0 1px rgba(13, 53, 66, 0.6), inset 0 -3px 6px rgba(13, 53, 66, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 0.12s ease, box-shadow 0.12s ease;
+}
+/* subtle per-cell water variation */
+.sea-cell:nth-child(4n) { filter: brightness(1.07); }
+.sea-cell:nth-child(7n) { filter: brightness(0.94); }
+.sea-cell:nth-child(4n):nth-child(7n) { filter: brightness(1); }
+
+.sea-cell.selectable { cursor: crosshair; }
+.sea-cell.selectable:hover {
+  filter: brightness(1.28);
+  box-shadow: inset 0 0 0 2px rgba(240, 214, 122, 0.9), inset 0 0 14px rgba(240, 214, 122, 0.5);
+}
+
+.sea-cell.is-selected {
+  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 5px rgba(20, 10, 2, 0.65), inset 0 0 16px rgba(217, 164, 65, 0.65);
+  filter: brightness(1.15);
+}
+
+/* miss: small dark dot + white splash ring */
+.miss-dot {
+  position: relative;
+  width: 34%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #3a3a3a 0%, #111 55%, #000 100%);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 6px rgba(255, 255, 255, 0.35);
+}
+
+/* hit: orange/red explosion burst + black smoke */
+.hit-burst {
+  position: relative;
+  width: 92%;
+  aspect-ratio: 1 / 1;
+  background:
+    radial-gradient(circle at 50% 50%, #ffe27a 0 16%, #ff9a1f 34%, #e8490f 58%, rgba(120, 20, 0, 0.9) 78%, transparent 80%);
+  clip-path: polygon(50% 0%, 57% 12%, 68% 4%, 70% 16%, 82% 12%, 80% 25%, 93% 26%, 88% 38%, 100% 44%, 90% 54%, 98% 66%, 84% 70%, 88% 84%, 74% 82%, 72% 96%, 60% 88%, 50% 100%, 40% 88%, 28% 96%, 26% 82%, 12% 84%, 16% 70%, 2% 66%, 10% 54%, 0% 44%, 12% 38%, 7% 26%, 20% 25%, 18% 12%, 30% 16%, 32% 4%, 43% 12%);
+  animation: burst-pop 0.35s ease-out;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+.hit-burst::after {
+  content: '';
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #444 0%, #111 60%, #000 100%);
+}
+.hit-smoke {
+  position: absolute;
+  width: 46%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(60, 60, 60, 0.85) 0%, rgba(60, 60, 60, 0.35) 55%, transparent 75%);
+  top: -8%;
+  right: -4%;
+  animation: smoke-drift 3s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes burst-pop {
+  0% { transform: scale(0.3) rotate(-14deg); opacity: 0; }
+  60% { transform: scale(1.18) rotate(6deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* selected salvo cell: cannonball */
+.sel-ball {
+  width: 44%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6a6a6a 0%, #1a1a1a 45%, #000 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.6), 0 0 0 2px rgba(240, 214, 122, 0.65);
+  animation: ball-drop 0.25s ease-out;
+}
+@keyframes ball-drop {
+  from { transform: translateY(-30%) scale(0.6); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+/* ships overlay layer (sits above cells, never intercepts clicks) */
+.ship-layer { position: absolute; inset: 2px; z-index: 2; pointer-events: none; overflow: visible; }
+.ship-slot { position: absolute; pointer-events: none; overflow: visible; }
+/* Generated top-view picture ships. Fitted by LENGTH (the image is
+   ~4.17:1, like the reference ships): horizontal fills the slot width,
+   vertical fills the slot height, centred on the other axis. */
+.ship-img { position: absolute; display: block; pointer-events: none; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55)); }
+.ship-img-h { left: 0; top: 50%; transform: translateY(-50%); width: 100%; height: auto; }
+.ship-img-v { top: 0; left: 50%; transform: translateX(-50%); height: 100%; width: auto; }
+/* Sunk ships use the burning-wreck picture (topview-blown) — do NOT grey
+   it out: the wreck is already charred, and a filter would dull the
+   flames. The old grey-out is kept only for the legacy .ship-svg path. */
+.ship-img.is-sunk { filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55)); }
+.ship-slot .ship-svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.55)); }
+.ship-slot.is-sunk .ship-svg { filter: grayscale(0.75) brightness(0.7) drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); transform: rotate(-3deg); }
+.ship-slot .sunk-smoke {
+  position: absolute;
+  width: 26%;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(70, 70, 70, 0.9) 0%, rgba(70, 70, 70, 0.3) 55%, transparent 75%);
+  top: -14%;
+  left: 38%;
+  animation: smoke-drift 2.6s ease-in-out infinite alternate;
+}
+
+/* ------------------------------------------------------------------ */
+/* Rope buttons                                                       */
+/* ------------------------------------------------------------------ */
+
+.rope-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Luckiest Guy', 'IM Fell English', Georgia, serif;
+  color: #5a3410;
+  letter-spacing: 0.5px;
+  border: 5px solid transparent;
+  border-radius: 10px;
+  background:
+    radial-gradient(circle at 10px 10px, #f0d67a 0 4px, #7a5c14 5px 6px, transparent 7px),
+    radial-gradient(circle at calc(100% - 10px) 10px, #f0d67a 0 4px, #7a5c14 5px 6px, transparent 7px),
+    radial-gradient(circle at 10px calc(100% - 10px), #f0d67a 0 4px, #7a5c14 5px 6px, transparent 7px),
+    radial-gradient(circle at calc(100% - 10px) calc(100% - 10px), #f0d67a 0 4px, #7a5c14 5px 6px, transparent 7px),
+    linear-gradient(180deg, #ecd9a8 0%, var(--parchment-dark) 55%, #c9ae72 100%) padding-box,
+    repeating-linear-gradient(45deg, #d9b64a 0 5px, #7a5c14 5px 10px, #f0d67a 10px 13px, #8a6d1f 13px 18px) border-box;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 248, 220, 0.7);
+  text-shadow: 0 1px 0 rgba(255, 248, 220, 0.6);
+  transition: transform 0.08s ease, filter 0.12s ease, box-shadow 0.08s ease;
+}
+.rope-btn:hover:not(:disabled) { filter: brightness(1.07); }
+.rope-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5), inset 0 2px 6px rgba(90, 58, 30, 0.45);
+}
+.rope-btn:disabled {
+  filter: grayscale(0.55) brightness(0.82);
+  opacity: 0.75;
+}
+.rope-btn-large { font-size: 29px; padding: 12px 34px; min-width: 220px; letter-spacing: 1.5px; }
+.rope-btn-small { font-size: 23px; padding: 8px 24px; min-width: 140px; letter-spacing: 1.5px; }
+
+/* ------------------------------------------------------------------ */
+/* Status bar + progress                                              */
+/* ------------------------------------------------------------------ */
+
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+}
+.status-cannon { flex: 0 0 auto; width: 44px; height: 30px; }
+.status-cannon.busy { animation: cannon-shake 0.9s ease-in-out infinite; }
+@keyframes cannon-shake {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  25% { transform: translateX(-1px) rotate(-1deg); }
+  75% { transform: translateX(1px) rotate(1deg); }
+}
+.status-text { flex: 1; min-width: 0; }
+.status-label {
+  font-size: 16px;
+  line-height: 1.25;
+  color: var(--parchment-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.status-track {
+  margin-top: 6px;
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #2a180a, #4a2f16);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 248, 220, 0.5);
+  overflow: hidden;
+}
+.status-fill {
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #b8860b, var(--gold) 45%, #f0d67a);
+  transition: width 0.35s ease;
+}
+.status-fill.animated {
+  background-image:
+    linear-gradient(45deg, rgba(255, 255, 255, 0.35) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.35) 50%, rgba(255, 255, 255, 0.35) 75%, transparent 75%),
+    linear-gradient(90deg, #b8860b, var(--gold) 45%, #f0d67a);
+  background-size: 18px 18px, 100% 100%;
+  animation: progress-slide 0.8s linear infinite;
+}
+@keyframes progress-slide { from { background-position: 0 0, 0 0; } to { background-position: 18px 0, 0 0; } }
+.status-pct {
+  flex: 0 0 auto;
+  font-family: 'Pirata One', Georgia, serif;
+  font-size: 17px;
+  color: #6b4a22;
+  min-width: 38px;
+  text-align: right;
+}
+
+/* ------------------------------------------------------------------ */
+/* Battle log                                                         */
+/* ------------------------------------------------------------------ */
+
+.log-box {
+  padding: 10px 12px;
+  max-height: 132px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #8a6d1f transparent;
+}
+.log-title {
+  font-family: 'Pirata One', Georgia, serif;
+  font-size: 17px;
+  letter-spacing: 1px;
+  color: #6b4a22;
+  margin: 0 0 6px;
+}
+.log-line {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #4a3016;
+  margin: 0;
+  padding: 2px 0 2px 16px;
+  position: relative;
+}
+.log-line::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 9px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8a6d1f;
+}
+.log-line:last-child { color: #241408; font-weight: bold; }
+.log-empty { font-style: italic; color: #7a5c34; font-size: 14px; margin: 0; }
+
+/* ------------------------------------------------------------------ */
+/* Scoreboard / round                                                 */
+/* ------------------------------------------------------------------ */
+
+.scoreboard {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.score-side { flex: 1; text-align: center; min-width: 0; }
+.score-side .score-who {
+  font-family: 'Pirata One', Georgia, serif;
+  font-size: 17px;
+  letter-spacing: 2px;
+  color: #6b4a22;
+}
+.score-side .score-num {
+  font-family: 'Pirata One', Georgia, serif;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--parchment-ink);
+}
+.score-side .score-sub { font-size: 12.5px; font-style: italic; color: #7a5c34; }
+.score-mid {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-left: 2px solid rgba(122, 92, 20, 0.4);
+  border-right: 2px solid rgba(122, 92, 20, 0.4);
+}
+.score-mid .round-label { font-size: 12px; letter-spacing: 1px; color: #7a5c34; text-transform: uppercase; }
+.score-mid .round-num { font-family: 'Pirata One', Georgia, serif; font-size: 26px; color: var(--parchment-ink); line-height: 1; }
+.score-mid .first-to { font-size: 12px; font-style: italic; color: #7a5c34; }
+
+/* sunk-ship badges */
+.sunk-badges { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.sunk-badge {
+  font-size: 13.5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #e8d5a8;
+  box-shadow: inset 0 0 0 1.5px rgba(122, 92, 20, 0.55);
+  color: #4a3016;
+}
+.sunk-badge b { font-family: 'Pirata One', Georgia, serif; font-weight: normal; font-size: 15px; }
+
+/* board toggle (mobile only) */
+.board-toggle { display: flex; gap: 8px; }
+.toggle-btn {
+  flex: 1;
+  font-family: 'Pirata One', Georgia, serif;
+  font-size: 18px;
+  letter-spacing: 1px;
+  padding: 9px 8px;
+  border-radius: 8px;
+  color: #6b4a22;
+  background: rgba(232, 213, 168, 0.16);
+  box-shadow: inset 0 0 0 2px rgba(217, 182, 74, 0.4);
+}
+.toggle-btn.active {
+  color: var(--parchment-ink);
+  background: linear-gradient(180deg, #ecd9a8, var(--parchment-dark));
+  box-shadow: inset 0 0 0 2px #8a6d1f, 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* ------------------------------------------------------------------ */
+/* Start screen                                                       */
+/* ------------------------------------------------------------------ */
+
+.start-panel { padding: 14px 14px 16px; text-align: center; }
+.help-hero { width: 100%; max-width: 440px; display: block; margin: 0 auto 6px; }
+.start-title {
+  font-family: 'Pirata One', Georgia, serif;
+  font-size: clamp(26px, 7.5vw, 34px);
+  line-height: 1.05;
+  color: var(--parchment-ink);
+  margin: 0 0 2px;
+}
+.start-sub { font-style: italic; font-size: 15px; color: #6b4a22; margin: 0 0 10px; }
+
+.hero-sea {
+  position: relative;
+  height: 118px;
+  margin: 6px 0 12px;
+  border-radius: 8px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.25) 0%, transparent 30%),
+    linear-gradient(160deg, var(--sea-1), var(--sea-2) 50%, var(--sea-3));
+  box-shadow: inset 0 0 0 2px rgba(23, 12, 4, 0.7), inset 0 -10px 18px rgba(13, 53, 66, 0.55);
+}
+.hero-sea::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.02' numOctaves='2' seed='7'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.10 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+  opacity: 0.7;
+  pointer-events: none;
+}
+.hero-ship { position: absolute; bottom: 10px; animation: ship-bob 4.5s ease-in-out infinite alternate; }
+.hero-ship-a { left: 6%; width: 52%; }
+.hero-ship-b { right: 5%; width: 36%; animation-delay: -2.2s; }
+.hero-ship .ship-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.45)); }
+@keyframes ship-bob {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-5px) rotate(1.2deg); }
+}
+
+.howto { text-align: left; margin: 0 auto 14px; max-width: 420px; padding: 0; list-style: none; }
+.howto li {
+  position: relative;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #4a3016;
+  padding: 4px 0 4px 30px;
+}
+.howto li .howto-num {
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #6b4423;
+  color: #f0d67a;
+  font-family: 'Pirata One', Georgia, serif;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+.howto li b { color: #241408; }
+
+.start-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.wallet-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: rgba(122, 92, 20, 0.16);
+  box-shadow: inset 0 0 0 1.5px rgba(122, 92, 20, 0.55);
+  color: #4a3016;
+}
+.wallet-dot { width: 9px; height: 9px; border-radius: 50%; background: #2e7d32; box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.3); }
+.wallet-chip code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+
+.deploy-note { font-size: 13.5px; font-style: italic; color: #7a5c34; margin: 2px 0 0; }
+
+/* bottom parchment panel with small skull, like the reference.
+   NOTE: the generated background's bottom panel cannot be used as a
+   background slice — its parchment strip is only ~60px tall before the
+   baked Auto Deploy button starts, so any crop of it drags the baked
+   button's rope border / wood into the panel. Plain parchment + map
+   contours (the .parchment base) is clean here; the generated art is
+   used where it is clean: header, sea tile, ships, help hero. */
+.bottom-panel {
+  position: relative;
+  padding: 14px 14px 16px;
+  text-align: center;
+}
+.bottom-skull { position: absolute; left: 12px; bottom: 10px; width: 44px; height: 44px; opacity: 0.75; }
+.bottom-panel .start-actions { position: relative; z-index: 1; }
+
+/* ------------------------------------------------------------------ */
+/* Single board (the reference layout) + quiet HUD strip              */
+/* ------------------------------------------------------------------ */
+
+.single-board { width: 100%; }
+.single-board .board-title { display: none; }
+
+.board-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.board-tab {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-weight: bold;
+  font-size: 16px;
+  letter-spacing: 1px;
+  padding: 6px 18px;
+  border-radius: 8px 8px 0 0;
+  color: #c9a86a;
+  background: rgba(36, 20, 8, 0.7);
+  box-shadow: inset 0 0 0 1.5px rgba(217, 182, 74, 0.35);
+}
+.board-tab.active {
+  color: #241408;
+  background: linear-gradient(180deg, #ecd9a8, #d9c48f);
+  box-shadow: inset 0 0 0 2px #8a6d1f, 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+.hud-strip {
+  text-align: center;
+  padding: 6px 10px 4px;
+  color: var(--rope-light);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+.hud-text { font-size: 13.5px; font-style: italic; line-height: 1.35; }
+.hud-track {
+  margin: 6px auto 0;
+  max-width: 320px;
+  height: 8px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #2a180a, #4a2f16);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+}
+.hud-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #b8860b, var(--gold) 45%, #f0d67a);
+  transition: width 0.35s ease;
+}
+
+.demo-link {
+  font-size: 14px;
+  font-style: italic;
+  color: #6b4a22;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 2px 6px;
+}
+.demo-link:hover { color: #241408; }
+
+.result-title {
+  font-family: 'Luckiest Guy', Georgia, serif;
+  font-size: clamp(30px, 8vw, 38px);
+  line-height: 1;
+  margin: 0;
+  color: #7a4a1a;
+  -webkit-text-stroke: 1.5px #f7ead0;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #3a2312, 0 4px 10px rgba(42, 24, 10, 0.45);
+}
+
+/* ------------------------------------------------------------------ */
+/* Play screen                                                        */
+/* ------------------------------------------------------------------ */
+
+.play-boards { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.board-pane { min-width: 0; }
+.fire-row { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.salvo-count { font-size: 14px; font-style: italic; color: var(--rope-light); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.salvo-count b { font-family: 'Pirata One', Georgia, serif; font-style: normal; font-size: 16px; }
+
+/* ------------------------------------------------------------------ */
+/* Result screen                                                      */
+/* ------------------------------------------------------------------ */
+
+.result-banner { padding: 16px 14px; text-align: center; }
+.result-banner.win { box-shadow: inset 0 0 0 3px rgba(184, 134, 11, 0.8), inset 0 0 30px rgba(217, 164, 65, 0.35); }
+.result-banner.lose { box-shadow: inset 0 0 0 3px rgba(90, 58, 30, 0.6), inset 0 0 30px rgba(60, 30, 10, 0.3); }
+.result-title {
+  font-family: 'Pirata One', Georgia, serif;
+  font-size: clamp(34px, 10vw, 46px);
+  line-height: 1;
+  margin: 0;
+  color: var(--parchment-ink);
+}
+.result-sub { font-style: italic; font-size: 15px; color: #6b4a22; margin: 6px 0 0; }
+.result-score { font-family: 'Pirata One', Georgia, serif; font-size: 22px; color: #6b4a22; margin: 8px 0 0; }
+.result-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 14px; }
+
+.abandoned-note { text-align: center; font-style: italic; color: var(--rope-light); text-shadow: 0 1px 2px rgba(0,0,0,0.7); }
+
+/* ------------------------------------------------------------------ */
+/* Desktop: two boards side by side                                   */
+/* ------------------------------------------------------------------ */
+
+@media (min-width: 820px) {
+  .bs-app { max-width: 640px; padding: 18px 18px 32px; }
+  .bs-inner { padding: 14px 18px 20px; gap: 12px; }
+  .hero-sea { height: 150px; }
+  .start-panel { padding: 20px 26px 22px; }
+}
+
+/* mobile toggle: hide the inactive board pane */
+@media (max-width: 819px) {
+  .board-pane[data-active='false'] { display: none; }
+}
+
+/* very small screens: keep everything inside 390px, no h-scroll */
+@media (max-width: 400px) {
+  .bs-app { padding: 6px 6px 18px; }
+  .bs-inner { padding: 8px 8px 12px; }
+  .bs-header { grid-template-columns: 38px 1fr 38px; padding: 8px 4px 10px; }
+  .bs-header-corner { width: 36px; height: 36px; }
+  .bs-header-corner .help-mark { font-size: 24px; }
+  .bs-logo { font-size: 29px; }
+  .bs-flag { width: 46px; height: 34px; }
+  .axis-row { padding: 0 18px; height: 19px; }
+  .axis-col { width: 18px; }
+  .axis-label { font-size: 13px; }
+  .board-middle { grid-template-columns: 18px 1fr 18px; }
+  .rope-btn-large { min-width: 0; width: 100%; max-width: 300px; font-size: 25px; }
+  .status-label { font-size: 14.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs-smoke span, .hero-ship, .hit-smoke, .status-cannon.busy, .status-fill.animated { animation: none; }
+}
