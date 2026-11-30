@@ -1,0 +1,79 @@
+{"t":"2026-11-30T11:08:24.880Z","step":"start","player":"0x133aa08b90246344227cF0ba546beb471A406A8e","contract":"0x18F13AEa969c0692d2200B12326a0dB40Af888e7","mock":false}
+{"t":"2026-11-30T11:08:25.005Z","step":"balanceBefore","eth":0.041560058441386945}
+{"t":"2026-11-30T11:08:37.324Z","step":"createGame","gameId":3,"tx":"0x08389c8ec4e2b1b33d6231b1bc7c68de7b2f966e3b6e4211847068f29c063792","gas":139587,"hcu":0,"ms":12319}
+{"t":"2026-11-30T11:08:48.611Z","step":"deployFleet","isBot":false,"tx":"0x8dad1f914c23ff63e13a0ed6529c4d8e1378e8ce7872e0ee314f5aa2d634d674","gas":2095383,"hcu":3544162,"ms":11286}
+{"t":"2026-11-30T11:08:54.095Z","step":"publicDecrypt","label":"resolvePlacement isBot=false attempt=1","attempt":1,"ms":5371,"handles":1}
+{"t":"2026-11-30T11:09:00.689Z","step":"resolvePlacement","isBot":false,"attempt":1,"tx":"0x48f5c3f95730bd989522db40663c9809946b0229be5f415faab34d7a9ca124e3","gas":3649819,"hcu":4914194,"ms":6594}
+{"t":"2026-11-30T11:09:07.345Z","step":"publicDecrypt","label":"resolvePlacement isBot=false attempt=2","attempt":1,"ms":6504,"handles":1}
+{"t":"2026-11-30T11:09:12.153Z","step":"resolvePlacement","isBot":false,"attempt":2,"tx":"0xb9621d3e9c76592e2396f5d0e219d9d4917dc3252a9dfee0fbb79e51d2ee22a8","gas":3337660,"hcu":5257226,"ms":4807}
+{"t":"2026-11-30T11:09:18.932Z","step":"publicDecrypt","label":"resolvePlacement isBot=false attempt=3","attempt":1,"ms":6579,"handles":1}
+{"t":"2026-11-30T11:09:24.321Z","step":"resolvePlacement","isBot":false,"attempt":3,"tx":"0x28829f2a6bca7f20992201372dcae5e26524b3675cba2a05be1800f63b1016b0","gas":2398274,"hcu":5257226,"ms":5389}
+{"t":"2026-11-30T11:09:31.840Z","step":"publicDecrypt","label":"resolvePlacement isBot=false attempt=4","attempt":1,"ms":7292,"handles":1}
+{"t":"2026-11-30T11:09:36.902Z","step":"resolvePlacement","isBot":false,"attempt":4,"tx":"0x314684604196b7936777dd829b44d84237e22c30527a79786649bd46747d20cd","gas":3410899,"hcu":5968226,"ms":5061}
+{"t":"2026-11-30T11:09:44.607Z","step":"publicDecrypt","label":"resolvePlacement isBot=false attempt=5","attempt":1,"ms":7514,"handles":1}
+{"t":"2026-11-30T11:09:49.178Z","step":"resolvePlacement","isBot":false,"attempt":5,"tx":"0x3c051def6d496266b0538f42fd288114b99570fa3f2164c3f9e81018a72b89aa","gas":3100310,"hcu":5284258,"ms":4571}
+{"t":"2026-11-30T11:09:56.035Z","step":"publicDecrypt","label":"resolvePlacement isBot=false attempt=6","attempt":1,"ms":6665,"handles":1}
+{"t":"2026-11-30T11:10:00.631Z","step":"resolvePlacement","isBot":false,"attempt":6,"tx":"0x3ce8a16562b5ea49005a062d0507ca12c915b1e951c1f0ec51a9c892eb3f949f","gas":1644771,"hcu":160,"ms":4596}
+{"t":"2026-11-30T11:10:01.131Z","step":"fleetDone","isBot":false,"attempts":7,"status":1}
+{"t":"2026-11-30T11:10:12.733Z","step":"deployFleet","isBot":true,"tx":"0xe50935590c1431ffd3e814abd0b503cc0b53a1ab9515e67aea99fbd85e1c71fb","gas":2095347,"hcu":3544162,"ms":11602}
+{"t":"2026-11-30T11:10:20.270Z","step":"publicDecrypt","label":"resolvePlacement isBot=true attempt=1","attempt":1,"ms":7415,"handles":1}
+{"t":"2026-11-30T11:10:36.371Z","step":"resolvePlacement","isBot":true,"attempt":1,"tx":"0xcb1eb192ec0e4c11bd29242b6aafecd70d74ccdf9aeafdb2bab104af1fcdf55c","gas":2978117,"hcu":4914194,"ms":16100}
+{"t":"2026-11-30T11:10:43.852Z","step":"publicDecrypt","label":"resolvePlacement isBot=true attempt=2","attempt":1,"ms":7270,"handles":1}
+{"t":"2026-11-30T11:10:48.699Z","step":"resolvePlacement","isBot":true,"attempt":2,"tx":"0x912da07a27403a93b06774d390b99284e2e861a2e86b7213b0cd2f74f0362da2","gas":2879045,"hcu":5257226,"ms":4847}
+{"t":"2026-11-30T11:10:56.295Z","step":"publicDecrypt","label":"resolvePlacement isBot=true attempt=3","attempt":1,"ms":7407,"handles":1}
+{"t":"2026-11-30T11:11:01.045Z","step":"resolvePlacement","isBot":true,"attempt":3,"tx":"0x21c46d6cfd8bfb8ba928c8bc200a13a6fcaa9add16f2f70a1db6ba8e2c2ea955","gas":3067467,"hcu":5968226,"ms":4750}
+{"t":"2026-11-30T11:11:07.930Z","step":"publicDecrypt","label":"resolvePlacement isBot=true attempt=4","attempt":1,"ms":6696,"handles":1}
+{"t":"2026-11-30T11:11:13.320Z","step":"resolvePlacement","isBot":true,"attempt":4,"tx":"0xaaea64588dc5a2e6969ffb520d44508527d31a87651b165bf29fa15cff345078","gas":2756910,"hcu":5284258,"ms":5390}
+{"t":"2026-11-30T11:11:22.149Z","step":"publicDecrypt","label":"resolvePlacement isBot=true attempt=5","attempt":1,"ms":8593,"handles":1}
+{"t":"2026-11-30T11:11:48.423Z","step":"resolvePlacement","isBot":true,"attempt":5,"tx":"0xaa2e8a5b111ce5a5002a1259f42c83a13f1bfff9e06ce464c8292275436b47fd","gas":1425775,"hcu":160,"ms":26274}
+{"t":"2026-11-30T11:11:51.654Z","step":"publicDecrypt","label":"resolvePlacement isBot=true attempt=6","attempt":1,"ms":3029,"handles":1}
+{"t":"2026-11-30T11:11:51.922Z","step":"resolvePlacementRetry","isBot":true,"attempt":6,"consecutiveFailures":1,"error":"execution reverted"}
+{"t":"2026-11-30T11:12:02.482Z","step":"fleetDone","isBot":true,"attempts":7,"status":2}
+{"t":"2026-11-30T11:12:02.564Z","step":"fleetsActive","phase":0}
+{"t":"2026-11-30T11:12:12.657Z","step":"fire","round":1,"cell":0,"tx":"0x34e1aa919d0996a742195a39fdb74ec218bc74f7778c3a8770c287d7e71cd4ef","gas":4870209,"hcu":6068352,"ms":9911}
+{"t":"2026-11-30T11:12:18.703Z","step":"publicDecrypt","label":"resolveShot round=1 attempt=1","attempt":1,"ms":5856,"handles":6}
+{"t":"2026-11-30T11:12:24.067Z","step":"resolveShot","round":1,"cell":0,"hit":true,"tx":"0x4d9a1c238aa20462fdb7ec89e6140ba916240348b07db5ee8a66c5fd99e890b7","gas":724197,"hcu":0,"ms":5363}
+{"t":"2026-11-30T11:12:27.619Z","step":"publicDecrypt","label":"botHunt round=1","attempt":1,"ms":3392,"handles":4}
+{"t":"2026-11-30T11:12:36.294Z","step":"botFire","round":1,"target":72,"targeted":false,"tx":"0x4c95d76deb2b1830282526770e786aada21a726e26ca7e54bbfdebbd3dd0d1d1","gas":3528504,"hcu":3656224,"ms":8604}
+{"t":"2026-11-30T11:12:42.576Z","step":"publicDecrypt","label":"resolveBotShot round=1 attempt=1","attempt":1,"ms":6083,"handles":6}
+{"t":"2026-11-30T11:12:48.143Z","step":"resolveBotShot","round":1,"target":72,"botHit":false,"tx":"0x48e91f5522e434cd6e38b6c12029df4561127011a9af5a9b5fe68c5a491ca658","gas":419895,"hcu":0,"ms":5566}
+{"t":"2026-11-30T11:13:01.860Z","step":"fire","round":2,"cell":1,"tx":"0xfafa829bc5bdf5087f5f6cb691d379a9b2f767dfc3d74a46258c6451eecbb13b","gas":3811101,"hcu":6068352,"ms":10409}
+{"t":"2026-11-30T11:15:19.947Z","step":"start","resume":true,"gameId":3,"player":"0x133aa08b90246344227cF0ba546beb471A406A8e","contract":"0x18F13AEa969c0692d2200B12326a0dB40Af888e7","mock":false}
+{"t":"2026-11-30T11:15:20.067Z","step":"balanceBefore","eth":0.03909242892139177}
+{"t":"2026-11-30T11:15:20.418Z","step":"fleetsActive","phase":1}
+{"t":"2026-11-30T11:15:24.537Z","step":"publicDecrypt","label":"resolveShot attempt=1","attempt":1,"ms":3708,"handles":6}
+{"t":"2026-11-30T11:15:36.936Z","step":"resolveShot","hit":true,"tx":"0x1018cc956e53efe84e40deb09d7c35e0d7f1b5f795bca20475713cad64fe820d","gas":430449,"hcu":0,"ms":12394}
+{"t":"2026-11-30T11:15:40.586Z","step":"publicDecrypt","label":"botHunt round=3","attempt":1,"ms":3345,"handles":4}
+{"t":"2026-11-30T11:15:49.403Z","step":"botFire","round":3,"target":86,"targeted":false,"tx":"0xad6e28de7b82c68b98f7cdd9599349781d8448d376725249ecfa1fee9767c810","gas":3438600,"hcu":3656224,"ms":8710}
+{"t":"2026-11-30T11:15:50.277Z","step":"publicDecryptRetry","label":"resolveBotShot round=3 attempt=1","attempt":1,"error":"2 handles are not allowed for public decryption: 0xe854cf67ec051b0c50fe47fe9055fe94b7e985de82ff0000000000aa36a70000, 0x408c7a3bc0795dc070b8825ec9327d12d171a5fe6aff0000000000aa36a70000\n\nVersion: @zama-fhe/relayer-sdk@0.4.1"}
+{"t":"2026-11-30T11:15:56.082Z","step":"publicDecryptRetry","label":"resolveBotShot round=3 attempt=1","attempt":2,"error":"Handle 0x9c3edbbee46d89fed36207e65217a50e62fe90f1ddff0000000000aa36a70000 is not allowed for public decryption\n\nVersion: @zama-fhe/relayer-sdk@0.4.1"}
+{"t":"2026-11-30T11:16:09.916Z","step":"publicDecrypt","label":"resolveBotShot round=3 attempt=1","attempt":3,"ms":20314,"handles":6}
+{"t":"2026-11-30T11:16:13.017Z","step":"resolveBotShot","round":3,"target":86,"botHit":false,"tx":"0xe65b5b9c84cebd3a8792aaf0209d441b9c8f19581a9d97ed576c991b47848e39","gas":419907,"hcu":0,"ms":3100}
+{"t":"2026-11-30T11:16:13.284Z","step":"FAILED","error":"execution reverted"}
+{"t":"2026-11-30T11:18:48.803Z","step":"start","resume":true,"gameId":3,"player":"0x133aa08b90246344227cF0ba546beb471A406A8e","contract":"0x18F13AEa969c0692d2200B12326a0dB40Af888e7","mock":false}
+{"t":"2026-11-30T11:18:48.920Z","step":"balanceBefore","eth":0.0390881243928067}
+{"t":"2026-11-30T11:18:49.217Z","step":"fleetsActive","phase":0}
+{"t":"2026-11-30T11:19:00.791Z","step":"fire","round":3,"cell":2,"tx":"0x49ce4a6df0656a8fbf6ec0117431f5c79805a93e6c99bbb763aee992f47e1837","gas":3811101,"hcu":6068352,"ms":11375}
+{"t":"2026-11-30T11:19:10.372Z","step":"publicDecrypt","label":"resolveShot attempt=1","attempt":1,"ms":3845,"handles":6}
+{"t":"2026-11-30T11:19:36.659Z","step":"resolveShot","hit":true,"tx":"0x3aa90e09c376fbe254199ae8339f94437a65e9f63879697f099ade4685a6f1bc","gas":432705,"hcu":0,"ms":26284}
+{"t":"2026-11-30T11:19:45.636Z","step":"publicDecrypt","label":"botHunt round=4","attempt":1,"ms":3320,"handles":4}
+{"t":"2026-11-30T11:20:00.499Z","step":"botFire","round":4,"target":38,"targeted":false,"tx":"0x6aa8e7194b6fe3d1d4265a48cd7653fd1ec3f6ae2aa7830863bfc872014d75c3","gas":3438596,"hcu":3656224,"ms":14774}
+{"t":"2026-11-30T11:20:05.986Z","step":"publicDecrypt","label":"resolveBotShot round=4 attempt=1","attempt":1,"ms":5302,"handles":6}
+{"t":"2026-11-30T11:20:12.014Z","step":"resolveBotShot","round":4,"target":38,"botHit":false,"tx":"0xcb0b69edf928b68ae12ec581546bb4c88df5e453be3dd4aa6afcc5ac1208021f","gas":419859,"hcu":0,"ms":6024}
+{"t":"2026-11-30T11:20:24.988Z","step":"fire","round":4,"cell":3,"tx":"0xd2ad56ad763c5ce291fc47a115ef41241ed846c533204ba532a4d2cb4681201a","gas":3811101,"hcu":6068352,"ms":7187}
+{"t":"2026-11-30T11:20:34.924Z","step":"publicDecrypt","label":"resolveShot attempt=1","attempt":1,"ms":3970,"handles":6}
+{"t":"2026-11-30T11:20:48.412Z","step":"resolveShot","hit":false,"tx":"0x03e4462a79210541f2c762ec5acb0d909bc70734fd30ae3552c77c130f4cdcc6","gas":407779,"hcu":0,"ms":13486}
+{"t":"2026-11-30T11:20:57.580Z","step":"publicDecrypt","label":"botHunt round=5","attempt":1,"ms":3413,"handles":4}
+{"t":"2026-11-30T11:21:00.404Z","step":"botFire","round":5,"target":76,"targeted":false,"tx":"0xf30442f75d0dc9a429a4e63c36b271bcac8efd29dc214588e5ab0a98400651da","gas":3438548,"hcu":3656224,"ms":2738}
+{"t":"2026-11-30T11:21:07.948Z","step":"publicDecrypt","label":"resolveBotShot round=5 attempt=1","attempt":1,"ms":7368,"handles":6}
+{"t":"2026-11-30T11:21:12.099Z","step":"resolveBotShot","round":5,"target":76,"botHit":false,"tx":"0x0594d9c59c2f9da22fc71281917ff7fddd9a50a0673dc6e98e836b3fbe2d9fc2","gas":419907,"hcu":0,"ms":4149}
+{"t":"2026-11-30T11:21:48.491Z","step":"fire","round":5,"cell":4,"tx":"0x8798bdef7eda79a3b195f793c8396ac7a503d0f50e07173734924fa1d97f76a7","gas":3811101,"hcu":6068352,"ms":30847}
+{"t":"2026-11-30T11:21:57.925Z","step":"publicDecrypt","label":"resolveShot attempt=1","attempt":1,"ms":3589,"handles":6}
+{"t":"2026-11-30T11:21:59.944Z","step":"resolveShot","hit":false,"tx":"0xd5a30e8db65ff1f3b3de91c8f9fd752db380b3b1d0109b867cdf8d44b3c52575","gas":407791,"hcu":0,"ms":2018}
+{"t":"2026-11-30T11:22:09.200Z","step":"publicDecrypt","label":"botHunt round=6","attempt":1,"ms":3459,"handles":4}
+{"t":"2026-11-30T11:22:12.825Z","step":"botFire","round":6,"target":63,"targeted":false,"tx":"0xb66730579584e477e37573b07ea7288ab42cfb268dfa7c955156f71f98df7b1e","gas":3438612,"hcu":3656224,"ms":3536}
+{"t":"2026-11-30T11:22:13.674Z","step":"publicDecryptRetry","label":"resolveBotShot round=6 attempt=1","attempt":1,"error":"Handle 0xa12052ad15fa6888fe3e327b6334f159c82ddf7cadff0000000000aa36a70000 is not allowed for public decryption\n\nVersion: @zama-fhe/relayer-sdk@0.4.1"}
+{"t":"2026-11-30T11:22:22.566Z","step":"publicDecrypt","label":"resolveBotShot round=6 attempt=1","attempt":2,"ms":9542,"handles":6}
+{"t":"2026-11-30T11:22:24.721Z","step":"resolveBotShot","round":6,"target":63,"botHit":false,"tx":"0x1e9119abb5aed3cb4d6d211530a4dac0a2b8aa1a320a05d895bbbbc0b4f2acaf","gas":419847,"hcu":0,"ms":2154}
+{"t":"2026-11-30T11:22:36.190Z","step":"fire","round":6,"cell":5,"tx":"0x848cd818245baa73c914754bd5412959ce1113899fc53d43a9df20282c0cd49e","gas":3811101,"hcu":6068352,"ms":5809}
+{"t":"2026-11-30T11:22:45.585Z","step":"publicDecrypt","label":"resolveShot attempt=1","attempt":1,"ms":3537,"handles":6}
