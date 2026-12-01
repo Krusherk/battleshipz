@@ -55,5 +55,12 @@ in `images.ts` (11 images total, ~2.56 MB as base64):
   is readable. Fire Salvo is disabled until exactly 3 cells are
   picked (was enabled with 1–2 and threw on tap).
 
+## 12-pass fix (1 Dec 2026, auto-show your fleet) — pushed as well
+- After a salvo resolves and the bot has fired back, the board now
+  flips to Your Fleet on its own (`handleFireSalvo` in `App.tsx`),
+  so the player sees the bot's attack without tapping over. They tap
+  Enemy Sea again to fire the next salvo. A failed salvo stays on
+  the Enemy Sea so it can be retried.
+
 Do NOT include `frontend/public/assets/` PNGs in the push — they will be
 rejected, and the deployed site no longer needs them.

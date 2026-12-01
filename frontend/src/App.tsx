@@ -108,6 +108,19 @@ export default function App() {
     setBoardTab('enemy');
   }
 
+  async function handleFireSalvo() {
+    try {
+      await fireSalvo();
+    } catch {
+      // Failed salvo: stay on the Enemy Sea so the player can retry.
+      return;
+    }
+    // The bot has just fired back — show the damage on your own fleet
+    // instead of making the player tap over to check it. They tap
+    // Enemy Sea again when they are ready to fire the next salvo.
+    setBoardTab('mine');
+  }
+
   function handlePlayAgain() {
     setStarted(false);
     setBoardTab('mine');
@@ -249,7 +262,7 @@ export default function App() {
                   </div>
                 ) : view.status === 'active' && started ? (
                   <div className="start-actions">
-                    <RopeButton onClick={() => void fireSalvo()} disabled={!canFire}>
+                    <RopeButton onClick={() => void handleFireSalvo()} disabled={!canFire}>
                       Fire Salvo!
                     </RopeButton>
                     <p className="deploy-note">
