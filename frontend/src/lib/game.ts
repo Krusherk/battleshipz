@@ -118,6 +118,36 @@ function errMsg(e: unknown): string {
   return e instanceof Error ? e.message.slice(0, 300) : String(e).slice(0, 300);
 }
 
+/** Count the set bits in a 3-ship sunk bitmask — the HUD must show a
+ *  COUNT ("sunk 2/3"), never the raw mask value ("sunk 5/3"). */
+export function countSunk(sunkMask: number): number {
+  let n = 0;
+  for (let s = 0; s < 3; s++) if (((sunkMask >> s) & 1) === 1) n++;
+  return n;
+}
+
+/**
+ * Cells of the ships a sunk-mask says are sunk, derived from hit cells.
+ * Zones are public row bands by design (ship s lives in rows
+ * [2s, 2s+1]) with one ship per zone, so every hit cell inside a sunk
+ * ship's zone belongs to that ship. The UI draws the burning wreck
+ * over those cells: the player sees a sunk enemy ship without the
+ * contract ever revealing the live fleet's positions.
+ */
+export function sunkShipCells(hitCells: number[], sunkMask: number): number[] {
+  const out: number[] = [];
+  for (let s = 0; s < 3; s++) {
+    if (((sunkMask >> s) & 1) === 0) continue;
+    const r0 = 2 * s;
+    const r1 = 2 * s + 1;
+    for (const c of hitCells) {
+      const row = Math.floor(c / 6);
+      if (row === r0 || row === r1) out.push(c);
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // View type — EXACT interface consumed by the UI (src/App.tsx). Do not change.
 // ---------------------------------------------------------------------------
@@ -807,7 +837,7 @@ export function useDemoGame(): ReturnType<typeof useGame> {
 
   const demoBotMove = async (): Promise<void> => {
     setBusy('Bot is firing...', 60);
-    await sleep(700);
+    await sleep(1200);
     const v = viewRef.current;
     // Neighbours of unresolved bot hits first, then random unfired cells.
     const candidates: number[] = [];

@@ -38,5 +38,22 @@ in `images.ts` (11 images total, ~2.56 MB as base64):
   height (~150px) instead of stretching it, so the board rendered
   ~1/3 wide on Jake's phone.
 
+## 11-pass fix (1 Dec 2026, game logic visibility) — pushed as well
+- HUD sunk counts were showing the raw bitmask, not a count
+  ("Enemy sunk 5/3"): the contract stores sunk as a bitmask over the
+  3 ships. `countSunk()` in `lib/game.ts` now counts the bits.
+- Sunk enemy ships now appear as burning wrecks on the Enemy Sea as
+  soon as they sink (`sunkShipCells()` + Board `sunkShips` prop):
+  zones are public row bands (ship s in rows 2s–2s+1, one ship per
+  zone), so every hit in a sunk ship's zone belongs to that ship —
+  the wreck shows without the contract revealing live fleet positions.
+- Captain's Log (`Log` from Panels, was built but never rendered)
+  now sits under the board, so the bot's moves are visible in plain
+  words ("Bot fired at 1, 6, 24 — 1 hit(s)."), plus an explainer
+  line that the enemy fleet is hidden by design and How to Play
+  step 4. Demo bot move slowed 700ms → 1200ms so "Bot is firing…"
+  is readable. Fire Salvo is disabled until exactly 3 cells are
+  picked (was enabled with 1–2 and threw on tap).
+
 Do NOT include `frontend/public/assets/` PNGs in the push — they will be
 rejected, and the deployed site no longer needs them.

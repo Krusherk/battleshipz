@@ -13,6 +13,11 @@
  *   onCell?      fired when a cell is clicked
  *   selectable?  whether cells accept clicks
  *   revealShips? ships to draw once boards are revealed (enemy board)
+ *   sunkShips?   cells of ships already SUNK (all their cells hit) —
+ *                drawn as burning wrecks immediately, long before the
+ *                end-of-game reveal. On the enemy board the player only
+ *                ever sees a wreck for a ship they sank; the rest of
+ *                the fleet stays hidden.
  *
  * Ships are grouped from flat cell lists into contiguous horizontal or
  * vertical runs of 2–3 cells; each run renders one <Ship> spanning it.
@@ -30,6 +35,7 @@ export interface BoardProps {
   onCell?: (c: number) => void;
   selectable?: boolean;
   revealShips?: number[];
+  sunkShips?: number[];
 }
 
 const SIZE = 6;
@@ -85,7 +91,7 @@ function groupShipCells(cells: number[]): ShipGroup[] {
   return groups;
 }
 
-export default function Board({ title, fired, hits, ships, selected, onCell, selectable, revealShips }: BoardProps) {
+export default function Board({ title, fired, hits, ships, selected, onCell, selectable, revealShips, sunkShips }: BoardProps) {
   const firedSet = new Set(fired);
   const hitSet = new Set(hits);
   const selectedSet = new Set(selected ?? []);
@@ -94,6 +100,29 @@ export default function Board({ title, fired, hits, ships, selected, onCell, sel
   // fleet passed in `ships` (own fleet).
   const shownShips = revealShips ?? ships;
   const groups = shownShips ? groupShipCells(shownShips) : [];
+  // Sunk ships are drawn as burning wrecks on top of their hit cells.
+  // (On the own board they are already in `groups` with sunk=true; on
+  // the enemy board they arrive separately via `sunkShips`.)
+  const sunkGroups = sunkShips ? groupShipCells(sunkShips) : [];
+
+  const slotStyle = (g: ShipGroup) => {
+    const start = g.cells[0];
+    const row = Math.floor(start / SIZE);
+    const col = start % SIZE;
+    return g.orientation === 'h'
+      ? {
+          left: `${(col * 100) / SIZE}%`,
+          top: `${(row * 100) / SIZE}%`,
+          width: `${(g.length * 100) / SIZE}%`,
+          height: `${100 / SIZE}%`,
+        }
+      : {
+          left: `${(col * 100) / SIZE}%`,
+          top: `${(row * 100) / SIZE}%`,
+          width: `${100 / SIZE}%`,
+          height: `${(g.length * 100) / SIZE}%`,
+        };
+  };
 
   // Sail variants: the 3-cell galleon flies the red sail, the 2-cell
   // galleons alternate skull / grey — like the reference painting.
@@ -152,34 +181,24 @@ export default function Board({ title, fired, hits, ships, selected, onCell, sel
               );
             })}
 
-            {groups.length > 0 && (
+            {(groups.length > 0 || sunkGroups.length > 0) && (
               <div className="ship-layer" aria-hidden="true">
                 {groups.map((g, i) => {
                   const start = g.cells[0];
-                  const row = Math.floor(start / SIZE);
-                  const col = start % SIZE;
                   const sunk = g.cells.every((x) => hitSet.has(x));
-                  const style =
-                    g.orientation === 'h'
-                      ? {
-                          left: `${(col * 100) / SIZE}%`,
-                          top: `${(row * 100) / SIZE}%`,
-                          width: `${(g.length * 100) / SIZE}%`,
-                          height: `${100 / SIZE}%`,
-                        }
-                      : {
-                          left: `${(col * 100) / SIZE}%`,
-                          top: `${(row * 100) / SIZE}%`,
-                          width: `${100 / SIZE}%`,
-                          height: `${(g.length * 100) / SIZE}%`,
-                        };
                   return (
-                    <div key={`${start}-${i}`} className={`ship-slot${sunk ? ' is-sunk' : ''}`} style={style}>
+                    <div key={`${start}-${i}`} className={`ship-slot${sunk ? ' is-sunk' : ''}`} style={slotStyle(g)}>
                       {sunk && <span className="sunk-smoke" />}
                       <Ship length={g.length} orientation={g.orientation} sunk={sunk} variant={variantFor(g)} />
                     </div>
                   );
                 })}
+                {sunkGroups.map((g, i) => (
+                  <div key={`sunk-${g.cells[0]}-${i}`} className="ship-slot is-sunk" style={slotStyle(g)}>
+                    <span className="sunk-smoke" />
+                    <Ship length={g.length} orientation={g.orientation} sunk variant="skull" />
+                  </div>
+                ))}
               </div>
             )}
           </div>

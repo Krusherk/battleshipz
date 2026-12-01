@@ -18,11 +18,11 @@
 
 import { useState } from 'react';
 import './styles.css';
-import { useGame, useDemoGame } from './lib/game';
+import { useGame, useDemoGame, countSunk, sunkShipCells } from './lib/game';
 import Header from './components/Header';
 import Board from './components/Board';
 import { galleonGrey } from './assets/images';
-import { RopeButton, SkullBones } from './components/Panels';
+import { RopeButton, SkullBones, Log } from './components/Panels';
 
 const WIN_HITS = 7;
 const TOTAL_SHIPS = 3;
@@ -47,6 +47,10 @@ function HowToPlay() {
       <li>
         <span className="howto-num">3</span>
         <b>Fire salvos of {SALVO_SIZE}</b> at the Enemy Sea. First to {WIN_HITS} hits wins — then reveal both fleets to prove it was fair.
+      </li>
+      <li>
+        <span className="howto-num">4</span>
+        <b>The enemy fleet is hidden</b> — that is the whole point: their ships are encrypted, so your hits show as explosions, not boats. Sink a ship and its burning wreck appears on the Enemy Sea. The bot fires back after every salvo — check Your Fleet to see the damage.
       </li>
     </ol>
   );
@@ -110,7 +114,9 @@ export default function App() {
     playAgain();
   }
 
-  const canFire = view.status === 'active' && selected.length > 0 && view.busy == null;
+  // Fire Salvo needs exactly 3 picks: enabled with 1–2 used to throw
+  // "Select exactly 3 cells" on tap, which read as a broken button.
+  const canFire = view.status === 'active' && selected.length === SALVO_SIZE && view.busy == null;
   const round = Math.max(1, Math.ceil(view.playerFired.length / SALVO_SIZE));
   const hud = view.busy
     ? view.busy
@@ -121,7 +127,7 @@ export default function App() {
           ? `Defeat — You ${view.playerHits} · Bot ${view.botHits}`
           : 'Battle over'
       : inGame
-        ? `You ${view.playerHits} hits · Bot ${view.botHits} hits — Round ${round} · First to ${WIN_HITS} · Enemy sunk ${view.sunkBot}/${TOTAL_SHIPS} · Yours sunk ${view.sunkPlayer}/${TOTAL_SHIPS}`
+        ? `You ${view.playerHits} hits · Bot ${view.botHits} hits — Round ${round} · First to ${WIN_HITS} · Enemy sunk ${countSunk(view.sunkBot)}/${TOTAL_SHIPS} · Yours sunk ${countSunk(view.sunkPlayer)}/${TOTAL_SHIPS}`
         : view.myShips.length > 0
           ? 'Fleet deployed — press Start to open fire!'
           : 'Ready to set sail, Captain.';
@@ -182,6 +188,11 @@ export default function App() {
                 </button>
               </div>
 
+              <p className="board-note">
+                Enemy ships are hidden — hits burst into flame. Sink one and its burning wreck is revealed.
+                The bot fires back after every salvo — check Your Fleet for damage.
+              </p>
+
               <div className="single-board">
                 {showingEnemy ? (
                   <Board
@@ -192,6 +203,7 @@ export default function App() {
                     onCell={toggleCell}
                     selectable={view.status === 'active' && started && view.busy == null}
                     revealShips={view.revealed ? view.revealedBotShips : undefined}
+                    sunkShips={view.revealed ? undefined : sunkShipCells(view.playerHitsCells, view.sunkBot)}
                   />
                 ) : (
                   <Board
@@ -213,6 +225,9 @@ export default function App() {
                   </div>
                 )}
               </div>
+
+              {/* ---- captain's log: the bot's moves, in plain words ---- */}
+              {view.log.length > 0 && <Log entries={view.log} />}
 
               {/* ---- the one bottom panel, like the reference ---- */}
               <section className="parchment bottom-panel">

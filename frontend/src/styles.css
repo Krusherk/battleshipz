@@ -838,6 +838,19 @@ button:focus-visible { outline: 3px solid var(--rope-light); outline-offset: 2px
   transition: width 0.35s ease;
 }
 
+.board-note {
+  text-align: center;
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--rope-light);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  margin: 0;
+  padding: 0 6px;
+}
+
+.log-box { margin-top: 2px; }
+
 .demo-link {
   font-size: 14px;
   font-style: italic;
