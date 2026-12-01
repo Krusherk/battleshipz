@@ -45,7 +45,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; }
+button { font: inherit; color: inherit; background: none; border: none; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: not-allowed; }
 button:focus-visible { outline: 3px solid var(--rope-light); outline-offset: 2px; }
 
@@ -109,8 +109,12 @@ button:focus-visible { outline: 3px solid var(--rope-light); outline-offset: 2px
 
 /* Generated header (from the generated full-screen background): the
    parchment header + Battle At Sea bubble logo + skull flag are baked
-   into the image. Home / "?" are transparent hotspots over the baked
-   corners — they draw nothing themselves. */
+   into the image. Home / "?" are REAL picture buttons: the corner
+   medallions cut from that same art (homeBtn / helpBtn, transparent
+   outside the quarter-circle arc) rendered as <img> inside the
+   buttons, exactly over the baked corners. They cover the whole
+   medallion (20% wide, 62% tall) so they are a proper touch target,
+   and they press in visibly when tapped. */
 .bs-header-gen {
   position: relative;
   /* Edge-to-edge inside the rope frame, like the reference: the header
@@ -125,15 +129,27 @@ button:focus-visible { outline: 3px solid var(--rope-light); outline-offset: 2px
 .bs-header-img { display: block; width: 100%; height: auto; }
 .bs-header-hotspot {
   position: absolute;
-  top: 6%;
-  height: 55%;
-  width: 13%;
+  top: 0;
+  height: 62%;
+  width: 20%;
+  padding: 0;
   background: transparent;
-  border-radius: 8px;
+  border-radius: 0;
+  transition: transform 0.08s ease, filter 0.12s ease;
 }
-.bs-header-hotspot:hover { background: rgba(255, 248, 220, 0.12); }
-.bs-header-home { left: 2%; }
-.bs-header-help { right: 2%; }
+.bs-header-btn-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+.bs-header-hotspot:hover .bs-header-btn-img { filter: brightness(1.1) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45)); }
+.bs-header-hotspot:active { transform: scale(0.93); }
+.bs-header-hotspot:active .bs-header-btn-img { filter: brightness(0.92) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.bs-header-home { left: 0; }
+.bs-header-help { right: 0; }
 .sr-only {
   position: absolute;
   width: 1px;
@@ -298,12 +314,20 @@ button:focus-visible { outline: 3px solid var(--rope-light); outline-offset: 2px
 
 .board-middle {
   display: grid;
-  grid-template-columns: 22px 1fr 22px;
+  grid-template-columns: 22px minmax(0, 1fr) 22px;
   align-items: stretch;
 }
 
 .sea-grid {
   position: relative;
+  /* width:100% is load-bearing on iOS Safari: the grid is aspect-ratio
+     1/1 inside a grid column, and Safari sizes such an item from its
+     height (driven by the axis labels, ~150px) instead of stretching
+     it to the column — the board rendered ~1/3 wide with empty dark
+     space beside it on Jake's phone. An explicit width forces it to
+     fill the column on every engine. */
+  width: 100%;
+  min-width: 0;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 2px;
@@ -358,6 +382,10 @@ button:focus-visible { outline: 3px solid var(--rope-light); outline-offset: 2px
 .sea-cell:nth-child(4n):nth-child(7n) { filter: brightness(1); }
 
 .sea-cell.selectable { cursor: crosshair; }
+.sea-cell.selectable:active {
+  filter: brightness(1.35);
+  box-shadow: inset 0 0 0 2px rgba(240, 214, 122, 0.9), inset 0 0 14px rgba(240, 214, 122, 0.5);
+}
 .sea-cell.selectable:hover {
   filter: brightness(1.28);
   box-shadow: inset 0 0 0 2px rgba(240, 214, 122, 0.9), inset 0 0 14px rgba(240, 214, 122, 0.5);

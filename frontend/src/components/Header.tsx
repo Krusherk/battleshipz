@@ -1,14 +1,19 @@
 /**
  * Header — the GENERATED background's parchment header, used as-is:
- * parchment + "Battle At Sea" bubble logo + skull flag + home / "?"
- * corners, exactly like IMG_2248.jpeg.
+ * parchment + "Battle At Sea" bubble logo + skull flag.
  *
- * The home and "?" icons are baked into the image, so the buttons are
- * transparent overlays positioned over the baked corners (they do not
- * draw anything themselves).
+ * Home / "?" are REAL picture buttons now: the corner medallions are
+ * cut out of the generated header art (homeBtn / helpBtn, transparent
+ * outside the quarter-circle arc) and rendered as <img> inside real
+ * <button> elements, positioned exactly over the baked corners. They
+ * draw the icon themselves, press in when tapped, and are 20% of the
+ * header wide — a proper touch target. The old version was a
+ * transparent hotspot over the baked icon: technically clickable, but
+ * invisible, with no press feedback, and Home did nothing on the
+ * landing screen — it read as a fake button.
  */
 
-import { headerImg } from '../assets/images';
+import { headerImg, homeBtn, helpBtn } from '../assets/images';
 
 export interface HeaderProps {
   onHome?: () => void;
@@ -25,10 +30,10 @@ export default function Header({ onHome, onHelp }: HeaderProps) {
         draggable={false}
       />
       <button type="button" className="bs-header-hotspot bs-header-home" onClick={onHome} aria-label="Home">
-        <span className="sr-only">Home</span>
+        <img className="bs-header-btn-img" src={homeBtn} alt="" draggable={false} />
       </button>
       <button type="button" className="bs-header-hotspot bs-header-help" onClick={onHelp} aria-label="How to play">
-        <span className="sr-only">How to play</span>
+        <img className="bs-header-btn-img" src={helpBtn} alt="" draggable={false} />
       </button>
     </header>
   );

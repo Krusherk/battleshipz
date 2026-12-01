@@ -79,6 +79,21 @@ export default function App() {
     setBoardTab('mine');
   }
 
+  async function handlePlayDemo() {
+    // One tap, straight into a battle — the old version only flipped a
+    // hidden mode flag and left "Connect Wallet" on screen, so it looked
+    // like the tap did nothing. Demo connect + deploy + start all run
+    // here, and the player lands on the Enemy Sea ready to fire.
+    setShowHelp(false);
+    setDemoMode(true);
+    await demo.connect();
+    await demo.newGame();
+    await demo.autoDeploy();
+    await demo.startGame();
+    setStarted(true);
+    setBoardTab('enemy');
+  }
+
   async function handleStart() {
     if (view.status === 'idle') {
       await newGame();
@@ -117,7 +132,12 @@ export default function App() {
         <div className="bs-inner">
           <Header
             onHome={() => {
-              if (view.status !== 'idle') handlePlayAgain();
+              // Home always does something visible: close the help panel
+              // first, otherwise reset to a fresh game. The old version
+              // did nothing at all on the landing screen, so the button
+              // read as fake.
+              if (showHelp) setShowHelp(false);
+              else if (view.status !== 'idle') handlePlayAgain();
             }}
             onHelp={() => setShowHelp((v) => !v)}
           />
@@ -246,9 +266,9 @@ export default function App() {
                         <p className="deploy-note">Connect your wallet to ready your fleet.</p>
                       </>
                     )}
-                    <button type="button" className="demo-link" onClick={() => setDemoMode(true)}>
-                      Play Demo (no wallet)
-                    </button>
+                    <RopeButton size="small" onClick={() => void handlePlayDemo()}>
+                      Play Demo — no wallet
+                    </RopeButton>
                     {demoMode && <p className="deploy-note">Demo mode — local fleets, no wallet, no Sepolia.</p>}
                     {view.connected && (
                       <span className="wallet-chip">
