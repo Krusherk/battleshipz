@@ -62,5 +62,15 @@ in `images.ts` (11 images total, ~2.56 MB as base64):
   Enemy Sea again to fire the next salvo. A failed salvo stays on
   the Enemy Sea so it can be retried.
 
+## 13-pass fix (1 Dec 2026, bot replay + auto-return)
+- The bot's reply is no longer just a finished result: `fireSalvo`
+  now returns the bot's 3 targets (`game.ts`, live + demo), and
+  `handleFireSalvo` replays them on Your Fleet one by one — the
+  incoming cell shows a cannonball, then its hit burst or miss dot
+  lands (unlanded shots are hidden from the board until their turn).
+  After the third shot lands it flips back to the Enemy Sea on its
+  own, ready for the next salvo. HUD says "Bot is firing at your
+  fleet — watch the shots land!" during the replay.
+
 Do NOT include `frontend/public/assets/` PNGs in the push — they will be
 rejected, and the deployed site no longer needs them.

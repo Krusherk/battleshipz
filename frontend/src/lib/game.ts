@@ -185,7 +185,7 @@ function statusFromChain(status: number): GameView['status'] {
   return 'idle';
 }
 
-export function useGame(): { view: GameView; connect(): Promise<void>; newGame(): Promise<void>; autoDeploy(): Promise<void>; startGame(): Promise<void>; toggleCell(c:number): void; selected: number[]; fireSalvo(): Promise<void>; reveal(): Promise<void>; playAgain(): void; } {
+export function useGame(): { view: GameView; connect(): Promise<void>; newGame(): Promise<void>; autoDeploy(): Promise<void>; startGame(): Promise<void>; toggleCell(c:number): void; selected: number[]; fireSalvo(): Promise<{ botTargets: number[] } | null>; reveal(): Promise<void>; playAgain(): void; } {
   const [view, setView] = useState<GameView>(initialView);
   const [selected, setSelected] = useState<number[]>([]);
   // Refs mirror the state async flows need without stale closures.
@@ -339,11 +339,14 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     }
   };
 
-  // -- One automatic bot move: preview targets -> fire -> resolve. ---------
+  // -- One automatic bot move: preview targets -> fire -> resolve. -------
+  // Returns the 3 cells the bot fired at, so the UI can replay them
+  // landing on the player's fleet one by one (instead of just showing
+  // the result already there).
   const doBotMove = async (
     contract: BattleshipContract,
     gameId: bigint,
-  ): Promise<void> => {
+  ): Promise<number[]> => {
     setBusy('Bot is firing...', 60);
     let targets: number[] | null = null;
     let targeted = false;
@@ -440,6 +443,7 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     if (s.status === STATUS_FINISHED) {
       pushLog(s.winnerIsBot ? 'Bot wins. Reveal the boards to see how.' : 'You win!');
     }
+    return targets;
   };
 
   // -- Public actions -------------------------------------------------------
@@ -623,8 +627,10 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     setSelected(selectedRef.current);
   }, []);
 
-  const fireSalvo = useCallback(async (): Promise<void> => {
-    if (busyRef.current) return;
+  // fireSalvo resolves to the bot's 3 reply targets (for the UI replay),
+  // or null when the game ended on the player's salvo (no bot move).
+  const fireSalvo = useCallback(async (): Promise<{ botTargets: number[] } | null> => {
+    if (busyRef.current) return null;
     busyRef.current = true;
     setBusy('Firing salvo...', 10);
     try {
@@ -689,11 +695,12 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
       }
       if (s.status === STATUS_FINISHED) {
         pushLog(s.winnerIsBot ? 'Bot wins. Reveal the boards to see how.' : 'You win!');
-        return;
+        return null;
       }
       // Bot moves automatically after the player's salvo resolves.
-      await doBotMove(contract, gameId);
+      const botTargets = await doBotMove(contract, gameId);
       await refreshState();
+      return { botTargets };
     } catch (e) {
       pushLog(`fireSalvo failed: ${errMsg(e)}`);
       throw e;
@@ -835,7 +842,7 @@ export function useDemoGame(): ReturnType<typeof useGame> {
     updateView({ busy, progress });
   };
 
-  const demoBotMove = async (): Promise<void> => {
+  const demoBotMove = async (): Promise<number[]> => {
     setBusy('Bot is firing...', 60);
     await sleep(1200);
     const v = viewRef.current;
@@ -885,6 +892,7 @@ export function useDemoGame(): ReturnType<typeof useGame> {
       `Bot fired at ${targets.join(', ')} — ${targets.filter((c) => DEMO_MY_FLEET.includes(c)).length} hit(s).`,
     );
     if (finished) pushLog('Bot wins. Reveal the boards to see how.');
+    return targets;
   };
 
   const connect = useCallback(async (): Promise<void> => {
@@ -947,8 +955,8 @@ export function useDemoGame(): ReturnType<typeof useGame> {
     setSelected(selectedRef.current);
   }, []);
 
-  const fireSalvo = useCallback(async (): Promise<void> => {
-    if (busyRef.current) return;
+  const fireSalvo = useCallback(async (): Promise<{ botTargets: number[] } | null> => {
+    if (busyRef.current) return null;
     busyRef.current = true;
     setBusy('Firing salvo...', 30);
     try {
@@ -987,9 +995,10 @@ export function useDemoGame(): ReturnType<typeof useGame> {
       );
       if (finished) {
         pushLog('You win!');
-        return;
+        return null;
       }
-      await demoBotMove();
+      const botTargets = await demoBotMove();
+      return { botTargets };
     } finally {
       busyRef.current = false;
       setBusy(null);

@@ -19,6 +19,7 @@
 import { useState } from 'react';
 import './styles.css';
 import { useGame, useDemoGame, countSunk, sunkShipCells } from './lib/game';
+import { sleep } from './lib/fhe';
 import Header from './components/Header';
 import Board from './components/Board';
 import { galleonGrey } from './assets/images';
@@ -50,7 +51,7 @@ function HowToPlay() {
       </li>
       <li>
         <span className="howto-num">4</span>
-        <b>The enemy fleet is hidden</b> — that is the whole point: their ships are encrypted, so your hits show as explosions, not boats. Sink a ship and its burning wreck appears on the Enemy Sea. The bot fires back after every salvo — check Your Fleet to see the damage.
+        <b>The enemy fleet is hidden</b> — that is the whole point: their ships are encrypted, so your hits show as explosions, not boats. Sink a ship and its burning wreck appears on the Enemy Sea. After your salvo, the bot's shots land on your fleet one by one — then you're back on the Enemy Sea to fire again.
       </li>
     </ol>
   );
@@ -63,6 +64,9 @@ export default function App() {
   const { view, connect, newGame, autoDeploy, startGame, toggleCell, selected, fireSalvo, reveal, playAgain } = demoMode ? demo : live;
   const [boardTab, setBoardTab] = useState<'mine' | 'enemy'>('mine');
   const [showHelp, setShowHelp] = useState(false);
+  // Bot replay: after the player's salvo the bot's 3 reply shots are
+  // shown landing on the player's fleet one by one ({cells, shown}).
+  const [botReplay, setBotReplay] = useState<{ cells: number[]; shown: number } | null>(null);
   // The contract goes ACTIVE as soon as both fleets deploy, but the
   // reference flow is Auto Deploy THEN Start as two separate steps, so
   // the Start step is a local UI step: firing only opens after Start.
@@ -89,6 +93,7 @@ export default function App() {
     // like the tap did nothing. Demo connect + deploy + start all run
     // here, and the player lands on the Enemy Sea ready to fire.
     setShowHelp(false);
+    setBotReplay(null);
     setDemoMode(true);
     await demo.connect();
     await demo.newGame();
@@ -109,19 +114,35 @@ export default function App() {
   }
 
   async function handleFireSalvo() {
+    let res: { botTargets: number[] } | null;
     try {
-      await fireSalvo();
+      res = await fireSalvo();
     } catch {
       // Failed salvo: stay on the Enemy Sea so the player can retry.
       return;
     }
-    // The bot has just fired back — show the damage on your own fleet
-    // instead of making the player tap over to check it. They tap
-    // Enemy Sea again when they are ready to fire the next salvo.
+    if (!res) {
+      // Game over on the player's salvo (no bot move) — show the fleet.
+      setBoardTab('mine');
+      return;
+    }
+    // Replay the bot's salvo on your fleet, one shot at a time: the
+    // incoming cell shows a cannonball, then its hit or miss lands.
+    // Afterwards the board returns to the Enemy Sea by itself, ready
+    // for the next salvo — the player never has to tap back.
     setBoardTab('mine');
+    setBotReplay({ cells: res.botTargets, shown: 0 });
+    for (let i = 0; i < res.botTargets.length; i++) {
+      await sleep(800);
+      setBotReplay((prev) => (prev ? { cells: prev.cells, shown: prev.shown + 1 } : prev));
+    }
+    await sleep(1000);
+    setBotReplay(null);
+    setBoardTab('enemy');
   }
 
   function handlePlayAgain() {
+    setBotReplay(null);
     setStarted(false);
     setBoardTab('mine');
     playAgain();
@@ -131,7 +152,18 @@ export default function App() {
   // "Select exactly 3 cells" on tap, which read as a broken button.
   const canFire = view.status === 'active' && selected.length === SALVO_SIZE && view.busy == null;
   const round = Math.max(1, Math.ceil(view.playerFired.length / SALVO_SIZE));
-  const hud = view.busy
+  // During the bot replay, hide the shots that have not landed yet and
+  // mark the next one with a cannonball, so the player watches the
+  // bot's salvo land tile by tile instead of seeing the finished result.
+  const replayHidden = botReplay ? botReplay.cells.slice(botReplay.shown) : [];
+  const fleetFired = view.botFired.filter((c) => !replayHidden.includes(c));
+  const fleetHits = view.botHitsCells.filter((c) => !replayHidden.includes(c));
+  const fleetIncoming =
+    botReplay && botReplay.shown < botReplay.cells.length ? [botReplay.cells[botReplay.shown]] : undefined;
+
+  const hud = botReplay
+    ? 'Bot is firing at your fleet — watch the shots land!'
+    : view.busy
     ? view.busy
     : over
       ? won
@@ -203,7 +235,7 @@ export default function App() {
 
               <p className="board-note">
                 Enemy ships are hidden — hits burst into flame. Sink one and its burning wreck is revealed.
-                The bot fires back after every salvo — check Your Fleet for damage.
+                After your salvo, watch the bot's shots land on your fleet — then you're back on the Enemy Sea.
               </p>
 
               <div className="single-board">
@@ -221,9 +253,10 @@ export default function App() {
                 ) : (
                   <Board
                     title="YOUR FLEET"
-                    fired={view.botFired}
-                    hits={view.botHitsCells}
+                    fired={fleetFired}
+                    hits={fleetHits}
                     ships={view.myShips}
+                    selected={fleetIncoming}
                     revealShips={view.revealed ? view.revealedMyShips : undefined}
                   />
                 )}
