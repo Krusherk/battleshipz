@@ -72,5 +72,30 @@ in `images.ts` (11 images total, ~2.56 MB as base64):
   own, ready for the next salvo. HUD says "Bot is firing at your
   fleet — watch the shots land!" during the replay.
 
+## 14-pass — homepage title screen (1 Dec 2026, IMG_2276.jpeg)
+- New first screen: the title screen is ONE generated picture
+  (`homeScene`, `public/assets/generated/homepage-title.jpg`,
+  1600px source, 1200px / 82-quality JPEG embedded, ~457 KB data
+  URI) — the "Battle At Sea" logo is drawn in the image itself
+  (chunky wooden bubble letters, cream outline, gold "At",
+  letters bouncing at different heights, skull flag above), plus
+  the two galleons, smoke, cannonballs, skull watermark, wood frame
+  with gold rope. A typed font could not match the reference
+  logo, so the logo is an asset, not text. Only the buttons are
+  real UI: Start Battle (RopeButton) and How to Play.
+- Motion is CSS only: the poster slowly zooms, the Start button
+  glows; all off under prefers-reduced-motion.
+- Flow: homepage first → Start Battle → game screen (Connect Wallet
+  / Play Demo). Home button returns to the title screen (resets the
+  game). How to Play opens the help panel from the homepage too.
+- Layout: the buttons sit below the poster on the wood on every
+  screen size, so the picture stays fully visible and the Start
+  button never covers the galleons.
+- NOTE: the first 14-pass push (5 files, incl. the earlier
+  no-logo scene) was DECLINED by Jake at the approval card on
+  1 Dec 2026 — nothing from the homepage went live. The live site
+  still opens straight into the game. Re-push only when he approves
+  the new title art.
+
 Do NOT include `frontend/public/assets/` PNGs in the push — they will be
 rejected, and the deployed site no longer needs them.

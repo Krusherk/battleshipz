@@ -21,6 +21,7 @@ import './styles.css';
 import { useGame, useDemoGame, countSunk, sunkShipCells } from './lib/game';
 import { sleep } from './lib/fhe';
 import Header from './components/Header';
+import HomeScreen from './components/HomeScreen';
 import Board from './components/Board';
 import { galleonGrey } from './assets/images';
 import { RopeButton, SkullBones, Log } from './components/Panels';
@@ -64,6 +65,9 @@ export default function App() {
   const { view, connect, newGame, autoDeploy, startGame, toggleCell, selected, fireSalvo, reveal, playAgain } = demoMode ? demo : live;
   const [boardTab, setBoardTab] = useState<'mine' | 'enemy'>('mine');
   const [showHelp, setShowHelp] = useState(false);
+  // Homepage first: the title screen (IMG_2276.jpeg). Start Battle
+  // takes you to the game screen; Home takes you back here.
+  const [showHome, setShowHome] = useState(true);
   // Bot replay: after the player's salvo the bot's 3 reply shots are
   // shown landing on the player's fleet one by one ({cells, shown}).
   const [botReplay, setBotReplay] = useState<{ cells: number[]; shown: number } | null>(null);
@@ -148,6 +152,17 @@ export default function App() {
     playAgain();
   }
 
+  function handleGoHome() {
+    // Home always does something visible: close the help panel first,
+    // otherwise reset to a fresh game and show the title screen.
+    if (showHelp) {
+      setShowHelp(false);
+      return;
+    }
+    handlePlayAgain();
+    setShowHome(true);
+  }
+
   // Fire Salvo needs exactly 3 picks: enabled with 1–2 used to throw
   // "Select exactly 3 cells" on tap, which read as a broken button.
   const canFire = view.status === 'active' && selected.length === SALVO_SIZE && view.busy == null;
@@ -178,22 +193,14 @@ export default function App() {
           : 'Ready to set sail, Captain.';
 
   return (
-    <div className="bs-app">
+    <div className={`bs-app${showHome ? ' home-mode' : ''}`}>
       <div className="bs-frame">
         <div className="bs-inner">
-          <Header
-            onHome={() => {
-              // Home always does something visible: close the help panel
-              // first, otherwise reset to a fresh game. The old version
-              // did nothing at all on the landing screen, so the button
-              // read as fake.
-              if (showHelp) setShowHelp(false);
-              else if (view.status !== 'idle') handlePlayAgain();
-            }}
-            onHelp={() => setShowHelp((v) => !v)}
-          />
+          {!showHome && (
+            <Header onHome={handleGoHome} onHelp={() => setShowHelp((v) => !v)} />
+          )}
 
-          {showHelp && (
+          {showHelp ? (
             <section className="parchment start-panel" aria-label="How to play">
               <img
                 className="help-hero"
@@ -207,9 +214,9 @@ export default function App() {
                 Back to Battle
               </RopeButton>
             </section>
-          )}
-
-          {!showHelp && (
+          ) : showHome ? (
+            <HomeScreen onStart={() => setShowHome(false)} onHelp={() => setShowHelp(true)} />
+          ) : (
             <>
               {/* ---- the one board ---- */}
               <div className="board-tabs" role="tablist" aria-label="Choose board">

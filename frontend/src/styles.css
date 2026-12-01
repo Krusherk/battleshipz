@@ -938,3 +938,96 @@ button:focus-visible { outline: 3px solid var(--rope-light); outline-offset: 2px
 @media (prefers-reduced-motion: reduce) {
   .bs-smoke span, .hero-ship, .hit-smoke, .status-cannon.busy, .status-fill.animated { animation: none; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Homepage — the title screen, like IMG_2276.jpeg                    */
+/* ------------------------------------------------------------------ */
+
+/* The home view is wider on desktop so the square scene reads like
+   the reference poster; the game itself stays at 600px. */
+.bs-app.home-mode { max-width: 860px; }
+
+.home { display: flex; flex-direction: column; gap: 10px; }
+
+.home-hero {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 2px solid #1c0f05;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+.home-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: home-kenburns 26s ease-in-out infinite alternate;
+}
+
+@keyframes home-kenburns {
+  from { transform: scale(1) translate(0, 0); }
+  to { transform: scale(1.07) translate(-1%, -1%); }
+}
+
+/* The actions sit below the hero in the flow, on the wood — the
+   poster stays fully visible, exactly like the reference. The
+   buttons never cover the galleons on any screen size. */
+.home-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 2px;
+  position: relative;
+  z-index: 2;
+}
+
+/* The Start button breathes with a soft gold glow. It is a real
+   RopeButton underneath, so it still presses in when tapped. */
+.home-actions .rope-btn { animation: home-pulse 2.4s ease-in-out infinite; }
+
+@keyframes home-pulse {
+  0%, 100% { box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 248, 220, 0.7), 0 0 0 0 rgba(240, 214, 122, 0); }
+  50% { box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 248, 220, 0.7), 0 0 24px 5px rgba(240, 214, 122, 0.5); }
+}
+
+.home-help {
+  background: none;
+  border: 0;
+  color: #f7ead0;
+  font-family: 'IM Fell English', Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  padding: 6px 14px;
+  touch-action: manipulation;
+}
+.home-help:active { transform: scale(0.96); }
+
+.home-tagline {
+  text-align: center;
+  color: var(--parchment);
+  opacity: 0.85;
+  font-size: 15px;
+  line-height: 1.35;
+  margin: 2px 4px 0;
+}
+
+/* On a phone the hero is small, so the buttons sit below the
+   picture on the wood instead of over the galleons — full-size
+   buttons, ships fully visible. */
+@media (max-width: 520px) {
+  .home-tagline { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-scene, .home-actions .rope-btn { animation: none; }
+}
