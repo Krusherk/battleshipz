@@ -8,6 +8,8 @@
  * draw anything themselves).
  */
 
+import { headerImg } from '../assets/images';
+
 export interface HeaderProps {
   onHome?: () => void;
   onHelp?: () => void;
@@ -18,7 +20,7 @@ export default function Header({ onHome, onHelp }: HeaderProps) {
     <header className="bs-header-gen">
       <img
         className="bs-header-img"
-        src="/assets/background/header.png"
+        src={headerImg}
         alt="Battle At Sea"
         draggable={false}
       />

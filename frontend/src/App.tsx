@@ -21,6 +21,7 @@ import './styles.css';
 import { useGame, useDemoGame } from './lib/game';
 import Header from './components/Header';
 import Board from './components/Board';
+import { galleonGrey } from './assets/images';
 import { RopeButton, SkullBones } from './components/Panels';
 
 const WIN_HITS = 7;
@@ -125,7 +126,7 @@ export default function App() {
             <section className="parchment start-panel" aria-label="How to play">
               <img
                 className="help-hero"
-                src="/assets/ships/galleon-grey.png"
+                src={galleonGrey}
                 alt="Pirate galleon with grey sails"
                 draggable={false}
               />

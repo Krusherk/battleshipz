@@ -20,6 +20,15 @@
  * fill the slot width, vertical ships fill the slot height, centred.
  */
 
+import {
+  topview1V,
+  topview1H,
+  topview2V,
+  topview2H,
+  topviewBlownV,
+  topviewBlownH,
+} from '../assets/images';
+
 export interface ShipProps {
   length: 2 | 3;
   orientation: 'h' | 'v';
@@ -29,14 +38,14 @@ export interface ShipProps {
 }
 
 const SRC: Record<'grey' | 'red' | 'skull', { v: string; h: string }> = {
-  grey: { v: '/assets/ships/topview-2.png', h: '/assets/ships/topview-2-h.png' },
-  red: { v: '/assets/ships/topview-2.png', h: '/assets/ships/topview-2-h.png' },
-  skull: { v: '/assets/ships/topview-1.png', h: '/assets/ships/topview-1-h.png' },
+  grey: { v: topview2V, h: topview2H },
+  red: { v: topview2V, h: topview2H },
+  skull: { v: topview1V, h: topview1H },
 };
 
 const BLOWN: { v: string; h: string } = {
-  v: '/assets/ships/topview-blown.png',
-  h: '/assets/ships/topview-blown-h.png',
+  v: topviewBlownV,
+  h: topviewBlownH,
 };
 
 export default function Ship({ length, orientation, sunk = false, variant = 'grey', className }: ShipProps) {
