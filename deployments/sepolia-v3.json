@@ -14,6 +14,6 @@
   "balanceBeforeEth": "0.0509795399983632",
   "balanceAfterEth": "0.05097953970660162",
   "etherscan": "https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4",
-  "verified": false,
-  "verificationNote": "pending: run npx hardhat verify --network sepolia <address>"
+  "verified": true,
+  "verificationNote": "Verified on Etherscan 2 Dec 2026 via npx hardhat verify --network sepolia (Etherscan API V2 single-key config). Source: https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4#code"
 }

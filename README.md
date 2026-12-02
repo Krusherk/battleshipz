@@ -24,7 +24,7 @@ No wallet? Play Demo on the start screen plays the same game locally, no chain, 
 
 ## The contract
 
-Sepolia testnet, v3 (deployed 2 Dec 2026). Source verification on Etherscan is pending — it needs an Etherscan API key:
+Sepolia testnet, v3 (deployed 2 Dec 2026), verified on Etherscan:
 
 `0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`
 

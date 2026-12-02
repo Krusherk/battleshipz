@@ -3,7 +3,7 @@
 "Battle At Sea" pirate UI for the Zama Season 5 Confidential Battleship
 (v3, 6×6, salvo vs Bot), wired to the live Sepolia contract.
 
-- **Contract (Sepolia, v3):** [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) — deployed 2 Dec 2026; source verification on Etherscan pending (needs an Etherscan API key)
+- **Contract (Sepolia, v3):** [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) — deployed 2 Dec 2026, verified on Etherscan
 - **Contract docs:** `../docs/README.md`, `../docs/BUILD_REPORT.md`, `../docs/GAS.md`
 - **Reference art:** `~/workspace/user/media_library/image/IMG_2248.jpeg`
   (recreated with original SVG/CSS assets — the reference image itself is

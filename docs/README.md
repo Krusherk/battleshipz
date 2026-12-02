@@ -11,7 +11,7 @@ Built for the **Zama Developer Program Mainnet Season 5 — Special Bounty: Conf
 - **Bounty page:** https://www.zama.org/post/zama-developer-program-mainnet-season-5-confidential-gaming
 - **Submission form:** https://forms.zama.org/zama-developer-program-mainnet-season-5-confidential-gaming
 - **Demo:** not deployed yet — contract is live on Sepolia (below), frontend not built yet
-- **Contract (Sepolia, v3):** [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) — deployed 2 Dec 2026, block 12256281, deploy tx [`0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308`](https://sepolia.etherscan.io/tx/0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308). Source verification on Etherscan pending (needs an Etherscan API key). The superseded v2 deployment was [`0x1353584242De026069643e510C577C3f88A31BfC`](https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC) (30 Nov 2026, verified). Do NOT use the superseded v1 deployment (`0x18F13AEa969c0692d2200B12326a0dB40Af888e7`, 10×10, archived in `archive/v1/`)
+- **Contract (Sepolia, v3):** [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) — deployed 2 Dec 2026, block 12256281, deploy tx [`0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308`](https://sepolia.etherscan.io/tx/0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308). Verified on Etherscan 2 Dec 2026 ([source code](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4#code)). The superseded v2 deployment was [`0x1353584242De026069643e510C577C3f88A31BfC`](https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC) (30 Nov 2026, verified). Do NOT use the superseded v1 deployment (`0x18F13AEa969c0692d2200B12326a0dB40Af888e7`, 10×10, archived in `archive/v1/`)
 - **Video:** Jake to record (3-minute real-person pitch; AI video/voice will not be considered)
 
 ## How to play
@@ -175,8 +175,8 @@ in `docs/GAS.md` and `docs/BUILD_REPORT.md`.
 [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4)
 (block 12256281, deploy tx `0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308`).
 Record: `deployments/sepolia-v3.json`. Full vs-Bot game smoke test live:
-see `docs/BUILD_REPORT.md`. Source verification on Etherscan pending —
-it needs an Etherscan API key
+see `docs/BUILD_REPORT.md`. **Verified on Etherscan 2 Dec 2026** — source
+code at https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4#code
 (`npx hardhat verify --network sepolia 0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`).
 
 **Done for v2 (30 Nov 2026):** deployed at

@@ -118,8 +118,8 @@ block 12256281, record `deployments/sepolia-v3.json`). The address is swapped
 in `frontend/src/lib/abi.ts` and the docs that quote it. The merged targeted
 bot move (resolveSalvo also fires the bot's salvo in targeted mode) went in
 with the same deploy — 18 tests passing, full game verified in the browser
-test (targeted round 3 txs, hunt round 4 txs). Etherscan source verification
-is still pending — it needs an Etherscan API key.
+test (targeted round 3 txs, hunt round 4 txs). Etherscan source verification DONE 2 Dec 2026 — source:
+https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4#code
 
 ### v3 Sepolia deploy + live smoke test (2 Dec 2026, DONE)
 
@@ -133,7 +133,7 @@ is still pending — it needs an Etherscan API key.
 | Block | 12256281 |
 | Deploy gas | 26,523,780 |
 | Deployer | `0x133aa08b90246344227cF0ba546beb471A406A8e` (balance 0.050979540 ETH before) |
-| Verification | **PENDING** — needs an Etherscan API key (`npx hardhat verify --network sepolia 0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`) |
+| Verification | **VERIFIED 2 Dec 2026** — `npx hardhat verify --network sepolia` succeeded. Source: https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4#code |
 
 **Live full game** (`scripts/smoke-sepolia-v3.ts`, log
 `deployments/smoke-v3.log.jsonl`, 111 lines) — game 1 on the v3 contract,
