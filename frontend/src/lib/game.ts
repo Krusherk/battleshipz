@@ -479,7 +479,12 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
           'No wallet detected. Install MetaMask (or another injected wallet) and try again.',
         );
       }
-      const provider = new BrowserProvider(ethereum as Eip1193Provider);
+      // 'any': the provider must survive the chain switch below. A plain
+      // BrowserProvider pins the network it first saw (mainnet, 1) and
+      // throws NETWORK_ERROR "network changed: 1 => 11155111" on the first
+      // call after the switch — that was the live bug. With 'any' it just
+      // follows the wallet to Sepolia instead of throwing.
+      const provider = new BrowserProvider(ethereum as Eip1193Provider, 'any');
       const network = await provider.getNetwork();
       if (Number(network.chainId) !== SEPOLIA_CHAIN_ID) {
         try {
