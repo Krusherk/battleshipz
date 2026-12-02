@@ -118,6 +118,26 @@ function errMsg(e: unknown): string {
   return e instanceof Error ? e.message.slice(0, 300) : String(e).slice(0, 300);
 }
 
+/** Dig an EIP-1193 error code out of ethers v6's wrapping: the thrown
+ *  error's own code is usually UNKNOWN_ERROR, with the real RPC code
+ *  (4902 chain missing, 4001 user rejected) nested at error/info.error.
+ *  Checking only e.code === 4902 misses it — that was the live bug:
+ *  wallets without Sepolia failed to connect with "could not coalesce
+ *  error" instead of being offered the chain. */
+function nestedRpcCode(e: unknown): number | undefined {
+  let cur: unknown = e;
+  for (let depth = 0; depth < 4 && cur && typeof cur === 'object'; depth++) {
+    const code = (cur as { code?: unknown }).code;
+    if (typeof code === 'number') return code;
+    if (typeof code === 'string' && /^\d+$/.test(code)) return Number(code);
+    cur =
+      (cur as { error?: unknown }).error ??
+      (cur as { info?: unknown }).info ??
+      (cur as { data?: unknown }).data;
+  }
+  return undefined;
+}
+
 /** Count the set bits in a 3-ship sunk bitmask — the HUD must show a
  *  COUNT ("sunk 2/3"), never the raw mask value ("sunk 5/3"). */
 export function countSunk(sunkMask: number): number {
@@ -467,10 +487,15 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
             { chainId: SEPOLIA_CHAIN_ID_HEX },
           ]);
         } catch (e: unknown) {
-          // 4902 = chain not added to the wallet yet.
-          if ((e as { code?: number })?.code === 4902) {
+          // 4902 = chain not added to the wallet yet. Ethers v6 wraps the
+          // RPC error, so 4902 is usually nested — nestedRpcCode digs it out.
+          if (nestedRpcCode(e) === 4902) {
             await provider.send('wallet_addEthereumChain', [
               SEPOLIA_CHAIN_PARAMS,
+            ]);
+            // Some wallets do not auto-switch after adding — retry the switch.
+            await provider.send('wallet_switchEthereumChain', [
+              { chainId: SEPOLIA_CHAIN_ID_HEX },
             ]);
           } else {
             throw e;
@@ -489,7 +514,14 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
         `Connected ${address.slice(0, 6)}…${address.slice(-4)} on Sepolia`,
       );
     } catch (e) {
-      pushLog(`Connect failed: ${errMsg(e)}`);
+      const code = nestedRpcCode(e);
+      const msg =
+        code === 4001
+          ? 'You declined the request in your wallet. Approve adding Sepolia, then tap Connect Wallet again.'
+          : code === 4902
+            ? 'Your wallet does not have the Sepolia network. Approve adding it, then tap Connect Wallet again.'
+            : errMsg(e);
+      pushLog(`Connect failed: ${msg}`);
       throw e;
     } finally {
       busyRef.current = false;
