@@ -19,11 +19,13 @@ import {
 import type { PublicDecryptResult, PublicState } from './fhe';
 
 // useGame — the onchain driver for Confidential Battleship v2 (6x6, salvo).
-// Ports the proven live flow from scripts/smoke-sepolia-v2.ts: createGame ->
-// deployFleet x2 (0 decrypts) -> player salvo (fire -> public-decrypt ->
-// resolve, retrying on stale-phase reverts) -> lazy sunk check -> automatic
-// bot move (targeted plaintext targets, or hunt draws decrypted + picked) ->
-// win at 7 hits -> revealBoards -> confirmReveal.
+// Ports the proven live flow from scripts/smoke-sepolia-v2.ts, with setup in
+// ONE transaction: createGameAndDeploy (create + both fleets, 0 decrypts)
+// -> player salvo (fire -> public-decrypt -> resolve, retrying on
+// stale-phase reverts) -> sunk derived locally from hit cells (no onchain
+// sunk check during rounds) -> automatic bot move (targeted
+// plaintext targets, or hunt draws decrypted + picked) -> win at 7 hits ->
+// revealBoards -> confirmReveal.
 // Live Sepolia timings (docs/GAS.md): decrypt avg 5.1s, player salvo ~28s,
 // bot move ~31s, placement ~24s, full game ~12-18 min — so every step sets
 // busy/progress text and tolerates slow inclusion + stale RPC reads.
@@ -37,7 +39,7 @@ const STATUS_PLACING = 1;
 const STATUS_ACTIVE = 2;
 const STATUS_FINISHED = 3;
 const STATUS_ABANDONED = 4;
-const PHASE_PLAYER_TURN = 0;
+export const PHASE_PLAYER_TURN = 0;
 const PHASE_PLAYER_RESOLVING = 1;
 const PHASE_BOT_TURN = 2;
 const PHASE_BOT_RESOLVING = 3;
@@ -49,6 +51,7 @@ export const SHIP_NAMES = ['Flagship (3)', 'Raider (2)', 'Sloop (2)'];
  *  these methods, so the wrapper is cast once at construction). */
 export type BattleshipContract = Contract & {
   createGame(): Promise<TransactionResponse>;
+  createGameAndDeploy(): Promise<TransactionResponse>;
   deployFleet(gameId: bigint, isBot: boolean): Promise<TransactionResponse>;
   fireSalvo(
     gameId: bigint,
@@ -168,6 +171,45 @@ export function sunkShipCells(hitCells: number[], sunkMask: number): number[] {
   return out;
 }
 
+/**
+ * Sunk bitmask derived LOCALLY from hit cells — no onchain check needed.
+ * Zones are public row bands (ship s lives in rows [2s, 2s+1]) with
+ * exactly one ship per zone, so hits-in-a-zone == that ship's length
+ * means the ship is sunk. Ship lengths are 3, 2, 2. The win is by hit
+ * count (7), not by sinking, so this is purely display + announcements:
+ * the HUD counts, the burning-wreck display and the "X sunk!" log lines
+ * all read this instead of the contract's sunk bitmask. Rounds used to
+ * run checkSunk + resolveSunk onchain after every hit (2 extra txs + a
+ * public decrypt per round); that is gone — sunkCheckBestEffort below
+ * is kept for manual re-checks only.
+ */
+export function sunkMaskFromHits(hitCells: number[]): number {
+  const lengths = [3, 2, 2];
+  let mask = 0;
+  for (let s = 0; s < 3; s++) {
+    const r0 = 2 * s;
+    const r1 = 2 * s + 1;
+    let hitsInZone = 0;
+    for (const c of hitCells) {
+      const row = Math.floor(c / 6);
+      if (row === r0 || row === r1) hitsInZone++;
+    }
+    if (hitsInZone >= lengths[s]) mask |= 1 << s;
+  }
+  return mask;
+}
+
+/** Names of ships sunk in `after` that were not sunk in `before`. */
+export function newlySunkNames(beforeMask: number, afterMask: number): string[] {
+  const out: string[] = [];
+  for (let s = 0; s < 3; s++) {
+    if (((beforeMask >> s) & 1) === 0 && ((afterMask >> s) & 1) === 1) {
+      out.push(SHIP_NAMES[s]);
+    }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------------------
 // View type — EXACT interface consumed by the UI (src/App.tsx). Do not change.
 // ---------------------------------------------------------------------------
@@ -205,7 +247,7 @@ function statusFromChain(status: number): GameView['status'] {
   return 'idle';
 }
 
-export function useGame(): { view: GameView; connect(): Promise<void>; newGame(): Promise<void>; autoDeploy(): Promise<void>; startGame(): Promise<void>; toggleCell(c:number): void; selected: number[]; fireSalvo(): Promise<{ botTargets: number[] } | null>; reveal(): Promise<void>; playAgain(): void; } {
+export function useGame(): { view: GameView; connect(): Promise<void>; newGame(): Promise<void>; setupGame(): Promise<void>; autoDeploy(): Promise<void>; showMyShips(): Promise<void>; startGame(): Promise<void>; toggleCell(c:number): void; selected: number[]; fireSalvo(): Promise<{ botTargets: number[] } | null>; reveal(): Promise<void>; playAgain(): void; } {
   const [view, setView] = useState<GameView>(initialView);
   const [selected, setSelected] = useState<number[]>([]);
   // Refs mirror the state async flows need without stale closures.
@@ -314,7 +356,11 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
   };
 
   // -- Lazy sunk check (cosmetic: win is by hit count, not by sinking).
-  //    Best-effort: any failure is logged and the game continues. ---------
+  //    Best-effort: any failure is logged and the game continues.
+  //    NOT called during rounds any more — sunk is derived locally from
+  //    hits (sunkMaskFromHits). Kept so a manual onchain re-check stays
+  //    one call away, and so the contract's checkSunk/resolveSunk stay
+  //    exercised from the frontend. ---------------------------------------
   const sunkCheckBestEffort = async (
     contract: BattleshipContract,
     gameId: bigint,
@@ -359,19 +405,42 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     }
   };
 
+  // Referenced so the helper above stays in the build (noUnusedLocals);
+  // it is deliberately not called during rounds any more.
+  void sunkCheckBestEffort;
+
   // -- One automatic bot move: preview targets -> fire -> resolve. -------
   // Returns the 3 cells the bot fired at, so the UI can replay them
   // landing on the player's fleet one by one (instead of just showing
   // the result already there).
+  // `merged` = the bot already fired inside resolveSalvo (targeted mode
+  // only — see the contract's _fireBotSalvo): skip the target picking and
+  // the botFireSalvo tx entirely, read the targets for the replay, and go
+  // straight to the resolve. Hunt mode always calls with merged=false.
   const doBotMove = async (
     contract: BattleshipContract,
     gameId: bigint,
+    merged = false,
   ): Promise<number[]> => {
     setBusy('Bot is firing...', 60);
+    // Sunk mask BEFORE the bot's salvo, from the public hit history —
+    // sunk is derived locally now, so the diff below announces sinkings
+    // with no onchain check.
+    const prevSunkPlayer = sunkMaskFromHits(viewRef.current.botHitsCells);
     let targets: number[] | null = null;
     let targeted = false;
-    let huntDec: PublicDecryptResult | null = null;
-    for (let attempt = 0; attempt < 3 && targets === null; attempt++) {
+    if (merged) {
+      // The bot fired in the same tx as resolveSalvo. Its targets stay
+      // readable via getBotTargetHandles until resolveBotSalvo clears the
+      // preview — read them for the replay; nothing to fire here.
+      const [tgt, tgtTargets] = await contract.getBotTargetHandles(gameId);
+      if (!tgt) throw new Error('Merged bot move must be targeted mode');
+      targeted = true;
+      targets = [...tgtTargets].map(Number);
+      pushLog(`Bot fired at ${targets.join(', ')} (targeted, in the same tx as your resolve)`);
+    } else {
+      let huntDec: PublicDecryptResult | null = null;
+      for (let attempt = 0; attempt < 3 && targets === null; attempt++) {
       const [tgt, tgtTargets, huntH] =
         await contract.getBotTargetHandles(gameId);
       targeted = tgt;
@@ -428,6 +497,7 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     }
     if (!fireOk) throw new Error('botFireSalvo failed 3 times');
     pushLog(`Bot fired at ${targets.join(', ')} (${targeted ? 'targeted' : 'hunt'})`);
+    }
     await waitForState(
       contract,
       gameId,
@@ -456,9 +526,9 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
       : s.botHits > prevBotHits;
     if (botHit) {
       pushLog(`Bot hit ${res.hits ? res.hits.filter(Boolean).length : 'a'} ship cell(s)!`);
-    }
-    if (botHit && s.status === STATUS_ACTIVE) {
-      await sunkCheckBestEffort(contract, gameId, false, 'player fleet');
+      // Announce any ship the bot just sank, from the local hit history.
+      const names = newlySunkNames(prevSunkPlayer, sunkMaskFromHits(viewRef.current.botHitsCells));
+      if (names.length) pushLog(`${names.join(', ')} sunk!`);
     }
     if (s.status === STATUS_FINISHED) {
       pushLog(s.winnerIsBot ? 'Bot wins. Reveal the boards to see how.' : 'You win!');
@@ -568,6 +638,45 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     }
   }, []);
 
+  // -- Single-transaction setup: create the game AND deploy both fleets
+  //    in ONE createGameAndDeploy call — one wallet popup for setup
+  //    instead of three (createGame + deployFleet x2). The player's own
+  //    fleet is NOT decrypted here: that needs an EIP-712 signature, and
+  //    it must not pop up during setup — see showMyShips().
+  const setupGame = useCallback(async (): Promise<void> => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy('Creating game — one transaction...', 10);
+    try {
+      const contract = requireContract();
+      // createGameAndDeploy assigns _nextGameId then increments, so the id
+      // is known before the tx — same trick as the smoke test.
+      const expectedId = await contract.nextGameId();
+      const tx = await contract.createGameAndDeploy();
+      pushLog(`createGameAndDeploy tx ${tx.hash}`);
+      await tx.wait();
+      gameIdRef.current = expectedId;
+      updateView({ gameId: Number(expectedId) });
+      const s = await waitForState(
+        contract,
+        expectedId,
+        (st) => st.status === STATUS_ACTIVE,
+        'createGameAndDeploy -> ACTIVE',
+      );
+      if (s.status !== STATUS_ACTIVE) {
+        throw new Error(`Game did not reach ACTIVE (status=${s.status})`);
+      }
+      await refreshState();
+      pushLog(`Game #${Number(expectedId)} created — both fleets deployed in one transaction.`);
+    } catch (e) {
+      pushLog(`setupGame failed: ${errMsg(e)}`);
+      throw e;
+    } finally {
+      busyRef.current = false;
+      setBusy(null);
+    }
+  }, []);
+
   const autoDeploy = useCallback(async (): Promise<void> => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -610,24 +719,33 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
         throw new Error(`Fleets did not reach ACTIVE (status=${s.status})`);
       }
       await refreshState();
-      // Best-effort: show the player's own ships. If user-decrypt fails
-      // (wallet prompt declined, relayer hiccup), the game still plays —
-      // ships just stay hidden.
-      setBusy('Decrypting your fleet...', 55);
-      try {
-        const handles = await contract.getOwnCells(gameId);
-        const cells = await userDecryptOwnCells(contract, [...handles]);
-        updateView({ myShips: cells });
-        pushLog(`Your fleet: ${cells.join(', ')}`);
-      } catch (e) {
-        pushLog(
-          `Could not decrypt your fleet (you can still play — ships stay hidden): ${errMsg(e)}`,
-        );
-      }
       pushLog('Fleets deployed — battle stations!');
     } catch (e) {
       pushLog(`autoDeploy failed: ${errMsg(e)}`);
       throw e;
+    } finally {
+      busyRef.current = false;
+      setBusy(null);
+    }
+  }, []);
+
+  // -- Show the player's own ships on demand: one EIP-712 signature popup,
+  //    ONLY when the player taps "Show my ships". Never runs during setup.
+  const showMyShips = useCallback(async (): Promise<void> => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy('Decrypting your fleet...', 55);
+    try {
+      const contract = requireContract();
+      const gameId = requireGameId();
+      const handles = await contract.getOwnCells(gameId);
+      const cells = await userDecryptOwnCells(contract, [...handles]);
+      updateView({ myShips: cells });
+      pushLog(`Your fleet: ${cells.join(', ')}`);
+    } catch (e) {
+      pushLog(
+        `Could not decrypt your fleet (you can still play — ships stay hidden): ${errMsg(e)}`,
+      );
     } finally {
       busyRef.current = false;
       setBusy(null);
@@ -681,6 +799,7 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
         throw new Error('Select exactly 3 cells to fire.');
       }
       const prevPlayerHits = v.playerHits;
+      const prevSunkBot = sunkMaskFromHits(v.playerHitsCells);
       const cells = [...selectedRef.current] as [number, number, number];
       try {
         const tx = await contract.fireSalvo(gameId, cells);
@@ -707,11 +826,17 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
         'resolveSalvo',
         false,
       );
+      // Targeted mode: resolveSalvo already fired the bot in the same tx,
+      // so the phase is BOT_RESOLVING, not BOT_TURN. Hunt mode still lands
+      // in BOT_TURN and needs the separate botFireSalvo step.
       let s = await waitForState(
         contract,
         gameId,
-        (st) => st.phase === PHASE_BOT_TURN || st.status === STATUS_FINISHED,
-        'resolveSalvo -> BOT_TURN/FINISHED',
+        (st) =>
+          st.phase === PHASE_BOT_TURN ||
+          st.phase === PHASE_BOT_RESOLVING ||
+          st.status === STATUS_FINISHED,
+        'resolveSalvo -> BOT_TURN/BOT_RESOLVING/FINISHED',
       );
       await refreshState();
       selectedRef.current = [];
@@ -723,19 +848,21 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
         pushLog(
           `Hit! ${s.playerHits - prevPlayerHits} ship cell(s) in this salvo (${s.playerHits}/7).`,
         );
+        // Announce any ship just sunk, from the local hit history —
+        // no onchain sunk check runs during rounds any more.
+        const names = newlySunkNames(prevSunkBot, sunkMaskFromHits(viewRef.current.playerHitsCells));
+        if (names.length) pushLog(`${names.join(', ')} sunk!`);
       } else {
         pushLog('Salvo missed — all three shots splashed.');
-      }
-      if (playerHit && s.status === STATUS_ACTIVE) {
-        await sunkCheckBestEffort(contract, gameId, true, 'bot fleet');
-        s = (await refreshState()) ?? s;
       }
       if (s.status === STATUS_FINISHED) {
         pushLog(s.winnerIsBot ? 'Bot wins. Reveal the boards to see how.' : 'You win!');
         return null;
       }
-      // Bot moves automatically after the player's salvo resolves.
-      const botTargets = await doBotMove(contract, gameId);
+      // Bot moves automatically after the player's salvo resolves. In the
+      // merged targeted path the bot already fired inside resolveSalvo —
+      // skip straight to resolving its salvo (no botFireSalvo tx).
+      const botTargets = await doBotMove(contract, gameId, s.phase === PHASE_BOT_RESOLVING);
       await refreshState();
       return { botTargets };
     } catch (e) {
@@ -819,7 +946,9 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     view,
     connect,
     newGame,
+    setupGame,
     autoDeploy,
+    showMyShips,
     startGame,
     toggleCell,
     selected,
@@ -971,6 +1100,16 @@ export function useDemoGame(): ReturnType<typeof useGame> {
     setBusy(null);
   }, []);
 
+  // Demo mirror of the live single-transaction setup: same two local
+  // steps, still no wallet, no chain, no popup.
+  const setupGame = useCallback(async (): Promise<void> => {
+    await newGame();
+    await autoDeploy();
+  }, [newGame, autoDeploy]);
+
+  // Demo ships are already visible — nothing to decrypt, no popup.
+  const showMyShips = useCallback(async (): Promise<void> => {}, []);
+
   const startGame = useCallback(async (): Promise<void> => {
     if (viewRef.current.status === 'active') {
       pushLog('Battle stations! Pick 3 cells and fire.');
@@ -1077,7 +1216,9 @@ export function useDemoGame(): ReturnType<typeof useGame> {
     view,
     connect,
     newGame,
+    setupGame,
     autoDeploy,
+    showMyShips,
     startGame,
     toggleCell,
     selected,

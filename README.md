@@ -6,7 +6,7 @@ Play it: https://battleshipz.vercel.app
 
 ## How a game goes
 
-1. Auto Deploy puts both fleets on the board. The contract picks the spots at random. You don't place them by hand.
+1. Auto Deploy puts both fleets on the board in a single transaction. The contract picks the spots at random. You don't place them by hand. Your own ships stay hidden until you tap Show my ships — that takes one signature, only when you ask for it.
 2. You shoot first. Pick 3 squares and press Fire Salvo.
 3. The contract checks your shots against the encrypted board and tells you hit or miss for each one. Nothing else comes back.
 4. The bot shoots back at your fleet, 3 shots. You watch them land one by one, then it's your turn again.
@@ -24,11 +24,11 @@ No wallet? Play Demo on the start screen plays the same game locally, no chain, 
 
 ## The contract
 
-Sepolia testnet, verified on Etherscan:
+Sepolia testnet, v3 (deployed 2 Dec 2026). Source verification on Etherscan is pending — it needs an Etherscan API key:
 
-`0x1353584242De026069643e510C577C3f88A31BfC`
+`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`
 
-https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC
+https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4
 
 ## Run it yourself
 

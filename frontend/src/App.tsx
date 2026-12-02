@@ -18,7 +18,7 @@
 
 import { useState } from 'react';
 import './styles.css';
-import { useGame, useDemoGame, countSunk, sunkShipCells } from './lib/game';
+import { useGame, useDemoGame, countSunk, sunkMaskFromHits, sunkShipCells, PHASE_PLAYER_TURN } from './lib/game';
 import { sleep } from './lib/fhe';
 import Header from './components/Header';
 import HomeScreen from './components/HomeScreen';
@@ -44,7 +44,7 @@ function HowToPlay() {
       </li>
       <li>
         <span className="howto-num">2</span>
-        <b>Auto Deploy</b> your fleet of 3 ships (3, 2 and 2 long). The contract places them in secret — nobody, not even the bot, sees where they hide.
+        <b>Auto Deploy</b> your fleet of 3 ships (3, 2 and 2 long) in a single transaction. The contract places them in secret — nobody, not even the bot, sees where they hide. Your own ships stay hidden until you tap Show my ships on the Your Fleet tab.
       </li>
       <li>
         <span className="howto-num">3</span>
@@ -62,7 +62,7 @@ export default function App() {
   const [demoMode, setDemoMode] = useState(false);
   const live = useGame();
   const demo = useDemoGame();
-  const { view, connect, newGame, autoDeploy, startGame, toggleCell, selected, fireSalvo, reveal, playAgain } = demoMode ? demo : live;
+  const { view, connect, setupGame, autoDeploy, showMyShips, startGame, toggleCell, selected, fireSalvo, reveal, playAgain } = demoMode ? demo : live;
   const [boardTab, setBoardTab] = useState<'mine' | 'enemy'>('mine');
   const [showHelp, setShowHelp] = useState(false);
   // Homepage first: the title screen (IMG_2276.jpeg). Start Battle
@@ -86,8 +86,10 @@ export default function App() {
   const showingEnemy = view.status === 'active' ? boardTab === 'enemy' : boardTab === 'mine';
 
   async function handleAutoDeploy() {
-    if (view.gameId == null) await newGame();
-    await autoDeploy();
+    // One transaction for setup: create the game AND deploy both fleets.
+    // (autoDeploy only runs when a game already exists in PLACING.)
+    if (view.gameId == null) await setupGame();
+    else await autoDeploy();
     setBoardTab('mine');
   }
 
@@ -109,8 +111,7 @@ export default function App() {
 
   async function handleStart() {
     if (view.status === 'idle') {
-      await newGame();
-      await autoDeploy();
+      await setupGame();
     }
     await startGame();
     setStarted(true);
@@ -163,9 +164,15 @@ export default function App() {
     setShowHome(true);
   }
 
-  // Fire Salvo needs exactly 3 picks: enabled with 1–2 used to throw
-  // "Select exactly 3 cells" on tap, which read as a broken button.
-  const canFire = view.status === 'active' && selected.length === SALVO_SIZE && view.busy == null;
+  // Fire Salvo needs exactly 3 picks AND the player's turn. The phase
+  // gate is the load-bearing one: it comes from the refreshed onchain
+  // public state, not from the local busy flag — busy can be null while
+  // the phase is still BOT_TURN/BOT_RESOLVING (page resumed mid-round,
+  // bot move failed partway), and firing then reverts onchain. With
+  // 1–2 picks the button stays disabled, so a tap never throws
+  // "Select exactly 3 cells" and reads as broken.
+  const notYourTurn = view.status === 'active' && view.phase !== PHASE_PLAYER_TURN;
+  const canFire = view.status === 'active' && !notYourTurn && selected.length === SALVO_SIZE && view.busy == null;
   const round = Math.max(1, Math.ceil(view.playerFired.length / SALVO_SIZE));
   // During the bot replay, hide the shots that have not landed yet and
   // mark the next one with a cannonball, so the player watches the
@@ -187,7 +194,7 @@ export default function App() {
           ? `Defeat — You ${view.playerHits} · Bot ${view.botHits}`
           : 'Battle over'
       : inGame
-        ? `You ${view.playerHits} hits · Bot ${view.botHits} hits — Round ${round} · First to ${WIN_HITS} · Enemy sunk ${countSunk(view.sunkBot)}/${TOTAL_SHIPS} · Yours sunk ${countSunk(view.sunkPlayer)}/${TOTAL_SHIPS}`
+        ? `You ${view.playerHits} hits · Bot ${view.botHits} hits — Round ${round} · First to ${WIN_HITS} · Enemy sunk ${countSunk(sunkMaskFromHits(view.playerHitsCells))}/${TOTAL_SHIPS} · Yours sunk ${countSunk(sunkMaskFromHits(view.botHitsCells))}/${TOTAL_SHIPS}`
         : view.myShips.length > 0
           ? 'Fleet deployed — press Start to open fire!'
           : 'Ready to set sail, Captain.';
@@ -253,9 +260,9 @@ export default function App() {
                     hits={view.playerHitsCells}
                     selected={selected}
                     onCell={toggleCell}
-                    selectable={view.status === 'active' && started && view.busy == null}
+                    selectable={view.status === 'active' && started && view.busy == null && !notYourTurn}
                     revealShips={view.revealed ? view.revealedBotShips : undefined}
-                    sunkShips={view.revealed ? undefined : sunkShipCells(view.playerHitsCells, view.sunkBot)}
+                    sunkShips={view.revealed ? undefined : sunkShipCells(view.playerHitsCells, sunkMaskFromHits(view.playerHitsCells))}
                   />
                 ) : (
                   <Board
@@ -307,7 +314,11 @@ export default function App() {
                     </RopeButton>
                     <p className="deploy-note">
                       Salvo: {selected.length}/{SALVO_SIZE} shots picked
-                      {view.busy != null ? ' — hold fast, the guns are busy…' : ''}
+                      {view.busy != null
+                        ? ' — hold fast, the guns are busy…'
+                        : notYourTurn
+                          ? ' — the bot is firing, hold fast…'
+                          : ''}
                     </p>
                   </div>
                 ) : (
@@ -347,6 +358,21 @@ export default function App() {
                   </div>
                 )}
               </section>
+
+              {/* Show my ships: on the Your Fleet tab, while the game is
+                  active and the player's ships are not shown yet. One tap
+                  = one signature popup (user-decrypt); never automatic. */}
+              {view.status === 'active' && boardTab === 'mine' && view.myShips.length === 0 && (
+                <section className="parchment bottom-panel">
+                  <SkullBones className="bottom-skull" />
+                  <div className="start-actions">
+                    <RopeButton size="small" onClick={() => void showMyShips()} disabled={view.busy != null}>
+                      Show my ships
+                    </RopeButton>
+                    <p className="deploy-note">Your ships are hidden — tap to reveal them (one signature).</p>
+                  </div>
+                </section>
+              )}
             </>
           )}
         </div>

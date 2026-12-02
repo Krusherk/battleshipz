@@ -1,0 +1,111 @@
+{"t":"2026-12-02T10:52:39.304Z","step":"start","resume":false,"gameId":1,"player":"0x133aa08b90246344227cF0ba546beb471A406A8e","contract":"0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4","mock":false,"elapsedS":0}
+{"t":"2026-12-02T10:52:48.916Z","step":"createGameAndDeploy","gameId":1,"tx":"0x59d7657f995f2cf4aba0f35b62dbbe8dee6e50ff00dc1361f7db8f2ab6260d68","gas":8404612,"hcu":11959856,"ms":9536,"elapsedS":10}
+{"t":"2026-12-02T10:52:48.986Z","step":"balanceBefore","eth":0.05097953970660162,"elapsedS":10}
+{"t":"2026-12-02T10:52:49.070Z","step":"placementSkipped","status":2,"phase":0,"note":"game already past PLACING","elapsedS":10}
+{"t":"2026-12-02T10:52:49.143Z","step":"fleetsActive","phase":0,"placementMs":156,"elapsedS":10}
+{"t":"2026-12-02T10:53:00.635Z","step":"fireSalvo","round":1,"cells":[0,2,4],"tx":"0xb1f30051245b0e9fb81d1dd6a4e52e30a2a5d81ead6da851e380178bcbccf3df","gas":4299327,"hcu":3579480,"ms":11324,"elapsedS":21}
+{"t":"2026-12-02T10:53:00.716Z","step":"roundError","consecutiveErrors":1,"error":"execution reverted","elapsedS":21}
+{"t":"2026-12-02T10:53:14.717Z","step":"publicDecrypt","label":"resolveSalvo (recovered) attempt=1","attempt":1,"ms":3284,"handles":3}
+{"t":"2026-12-02T10:53:36.230Z","step":"resolveSalvoRecovered","hits":[false,false,true],"tx":"0x626823e5e126fc3bca20479d8c5b706daebd7e8d99fa86543fa5be5eaf6a898c","gas":1581663,"hcu":1809096,"ms":21504,"decryptMs":3284,"elapsedS":57}
+{"t":"2026-12-02T10:53:45.428Z","step":"publicDecrypt","label":"botHunt round=1 attempt=0","attempt":1,"ms":3422,"handles":3}
+{"t":"2026-12-02T10:54:13.265Z","step":"botFireSalvo","round":1,"targets":[18,31,19],"targeted":false,"tx":"0xe68c448a604ef28809961e9d5f69cbed838588045b5c6f38cbc065095dbab97b","gas":3964420,"hcu":3579480,"ms":27753}
+{"t":"2026-12-02T10:54:18.803Z","step":"publicDecrypt","label":"resolveBotSalvo round=1 attempt=1","attempt":1,"ms":5456,"handles":3}
+{"t":"2026-12-02T10:54:24.409Z","step":"resolveBotSalvo","round":1,"targets":[18,31,19],"hits":[false,false,false],"tx":"0x69e5f11994c24e21ebec3cabbcbc517d7ca73b87b738fa265e091fdc5f32f3eb","gas":412756,"hcu":0,"ms":5605,"decryptMs":5456}
+{"t":"2026-12-02T10:54:24.410Z","step":"botMoveMs","round":1,"ms":42489}
+{"t":"2026-12-02T10:54:24.534Z","step":"localSunk","round":1,"sunkBotLocal":0,"sunkPlayerLocal":0,"elapsedS":105}
+{"t":"2026-12-02T10:54:24.535Z","step":"roundDone","round":1,"merged":false,"txs":4,"playerHits":1,"botHits":0,"status":2,"elapsedS":105}
+{"t":"2026-12-02T10:54:36.509Z","step":"fireSalvo","round":2,"cells":[10,3,5],"tx":"0xaca657701501a7f1fcb7b6dc4532b8755f3f0a707095aa070543fd87ff564a9b","gas":3519979,"hcu":3579480,"ms":5291,"elapsedS":117}
+{"t":"2026-12-02T10:54:36.847Z","step":"publicDecryptRetry","label":"resolveSalvo round=2 attempt=1","attempt":1,"error":"3 handles are not allowed for public decryption: 0xdb253c73615550c9fc5a65aac1427012f0f3883728ff0000000000aa36a70000, 0xae7c55bffde5eb75225a4fd7549d0bdc81d8f0024fff0000000000aa36a70000, 0xcd79267682028ea3bea47eac54253b646d52adc51bff0000000000aa36a70000\n\nVersion: @zama-fhe/relayer-sdk@0.4.1"}
+{"t":"2026-12-02T10:54:45.569Z","step":"publicDecrypt","label":"resolveSalvo round=2 attempt=1","attempt":2,"ms":8977,"handles":3}
+{"t":"2026-12-02T10:55:01.199Z","step":"resolveSalvo","round":2,"cells":[10,3,5],"hits":[false,true,true],"tx":"0x58d6516cbe7861112cfa40494008318964cb479cc59af8ca95ceea5bf539affc","gas":1092425,"hcu":1809096,"ms":15622,"decryptMs":8977,"elapsedS":142}
+{"t":"2026-12-02T10:55:01.272Z","step":"roundScore","round":2,"playerHits":3,"botHits":0,"status":2,"phase":2,"merged":false,"roundMs":30054,"elapsedS":142}
+{"t":"2026-12-02T10:55:01.272Z","step":"localSunk","round":2,"sunkBotLocal":1,"sunkPlayerLocal":0,"elapsedS":142}
+{"t":"2026-12-02T10:55:09.815Z","step":"publicDecrypt","label":"botHunt round=2 attempt=0","attempt":1,"ms":2898,"handles":3}
+{"t":"2026-12-02T10:55:25.243Z","step":"botFireSalvo","round":2,"targets":[15,13,8],"targeted":false,"tx":"0xa9881c50811b0dda9033501d33b9fda0e8d7e577375f2fd5d6074fc1b31eae33","gas":3968444,"hcu":3579480,"ms":15356}
+{"t":"2026-12-02T10:55:30.800Z","step":"publicDecrypt","label":"resolveBotSalvo round=2 attempt=1","attempt":1,"ms":5472,"handles":3}
+{"t":"2026-12-02T10:55:36.000Z","step":"resolveBotSalvo","round":2,"targets":[15,13,8],"hits":[false,false,false],"tx":"0x4ba9caac61c54be2ce7238a67e6e02c5ac7dd3fc1209e2791a82b6b15d352139","gas":412768,"hcu":0,"ms":5198,"decryptMs":5472}
+{"t":"2026-12-02T10:55:36.000Z","step":"botMoveMs","round":2,"ms":29153}
+{"t":"2026-12-02T10:55:36.113Z","step":"localSunk","round":2,"sunkBotLocal":1,"sunkPlayerLocal":0,"elapsedS":177}
+{"t":"2026-12-02T10:55:36.114Z","step":"roundDone","round":2,"merged":false,"txs":4,"playerHits":3,"botHits":0,"status":2,"elapsedS":177}
+{"t":"2026-12-02T10:55:49.229Z","step":"fireSalvo","round":3,"cells":[9,11,7],"tx":"0x5543929474735472eab20eb3e73af78bec6c960f11d13f3aa8dbd3b8fe71eccc","gas":3519979,"hcu":3579480,"ms":7660,"elapsedS":190}
+{"t":"2026-12-02T10:55:57.044Z","step":"publicDecrypt","label":"resolveSalvo round=3 attempt=1","attempt":1,"ms":7725,"handles":3}
+{"t":"2026-12-02T10:55:59.897Z","step":"resolveSalvo","round":3,"cells":[9,11,7],"hits":[false,false,false],"tx":"0x8e0a7d0c82f66f961dddd74d147eac422c698666219a7015c25afb10c5d61bdb","gas":1081637,"hcu":1809096,"ms":2844,"decryptMs":7725,"elapsedS":201}
+{"t":"2026-12-02T10:55:59.972Z","step":"roundScore","round":3,"playerHits":3,"botHits":0,"status":2,"phase":2,"merged":false,"roundMs":18403,"elapsedS":201}
+{"t":"2026-12-02T10:55:59.973Z","step":"localSunk","round":3,"sunkBotLocal":1,"sunkPlayerLocal":0,"elapsedS":201}
+{"t":"2026-12-02T10:56:09.384Z","step":"publicDecrypt","label":"botHunt round=3 attempt=0","attempt":1,"ms":3706,"handles":3}
+{"t":"2026-12-02T10:56:24.131Z","step":"botFireSalvo","round":3,"targets":[11,17,1],"targeted":false,"tx":"0x02c46c94a7e5440d9c794b81ab1328be7b59c0919c85bbad75d5f81142a59096","gas":3968424,"hcu":3579480,"ms":14668}
+{"t":"2026-12-02T10:56:29.755Z","step":"publicDecrypt","label":"resolveBotSalvo round=3 attempt=1","attempt":1,"ms":5545,"handles":3}
+{"t":"2026-12-02T10:56:36.348Z","step":"resolveBotSalvo","round":3,"targets":[11,17,1],"hits":[false,true,true],"tx":"0x84a4167dca70a0aacaf647f71c0d4881ef90f3e02da4ef361e277ffd4347b1f8","gas":423498,"hcu":0,"ms":6592,"decryptMs":5545}
+{"t":"2026-12-02T10:56:36.348Z","step":"botMoveMs","round":3,"ms":30752}
+{"t":"2026-12-02T10:56:36.427Z","step":"localSunk","round":3,"sunkBotLocal":1,"sunkPlayerLocal":0,"elapsedS":237}
+{"t":"2026-12-02T10:56:36.428Z","step":"roundDone","round":3,"merged":false,"txs":4,"playerHits":3,"botHits":2,"status":2,"elapsedS":237}
+{"t":"2026-12-02T10:57:00.678Z","step":"fireSalvo","round":4,"cells":[12,14,16],"tx":"0x844e0cbdf7ba46a1019f869e30cf2fa53f174de600e8b251fa2eb7e57a956e2f","gas":3519979,"hcu":3579480,"ms":18723,"elapsedS":261}
+{"t":"2026-12-02T10:57:08.270Z","step":"publicDecrypt","label":"resolveSalvo round=4 attempt=1","attempt":1,"ms":7505,"handles":3}
+{"t":"2026-12-02T10:57:08.934Z","step":"resolveRetry","label":"resolveSalvo round=4","attempt":1,"error":"execution reverted"}
+{"t":"2026-12-02T10:57:23.062Z","step":"publicDecrypt","label":"resolveSalvo round=4 attempt=2","attempt":1,"ms":3707,"handles":3}
+{"t":"2026-12-02T10:57:37.454Z","step":"resolveSalvo","round":4,"cells":[12,14,16],"hits":[false,true,false],"tx":"0x8230c948ca00b1db417aa15abe22303e5376392a56bb98a07abec16c3c181948","gas":4125365,"hcu":3579480,"ms":14339,"decryptMs":3707,"elapsedS":298}
+{"t":"2026-12-02T10:57:37.691Z","step":"roundScore","round":4,"playerHits":4,"botHits":2,"status":2,"phase":3,"merged":true,"roundMs":55736,"elapsedS":298}
+{"t":"2026-12-02T10:57:37.691Z","step":"localSunk","round":4,"sunkBotLocal":1,"sunkPlayerLocal":0,"elapsedS":298}
+{"t":"2026-12-02T10:57:46.739Z","step":"publicDecrypt","label":"resolveBotSalvo (merged round=4) attempt=1","attempt":1,"ms":3407,"handles":3}
+{"t":"2026-12-02T10:57:59.799Z","step":"resolveBotSalvo","hits":[false,false,true],"tx":"0x3271fbd8368c675d438314d15ec4b3adf2717f1ea93000c9c23aa2c2b28ceebc","gas":433127,"hcu":0,"ms":13058,"decryptMs":3407,"elapsedS":321}
+{"t":"2026-12-02T10:57:59.881Z","step":"localSunk","round":4,"sunkBotLocal":1,"sunkPlayerLocal":0,"elapsedS":321}
+{"t":"2026-12-02T10:57:59.882Z","step":"roundDone","round":4,"merged":true,"txs":3,"playerHits":4,"botHits":3,"status":2,"elapsedS":321}
+{"t":"2026-12-02T10:58:24.929Z","step":"fireSalvo","round":5,"cells":[8,20,13],"tx":"0x8cce3412f73de908d23ab4659d5d52eb9299f49b4c8a0ef80b0a889cc953d502","gas":3519979,"hcu":3579480,"ms":19590,"elapsedS":346}
+{"t":"2026-12-02T10:58:25.246Z","step":"publicDecryptRetry","label":"resolveSalvo round=5 attempt=1","attempt":1,"error":"Handle 0xa7bf6088b9a285ec96807fc8a8694d3f1ac80bfbaaff0000000000aa36a70000 is not allowed for public decryption\n\nVersion: @zama-fhe/relayer-sdk@0.4.1"}
+{"t":"2026-12-02T10:58:34.052Z","step":"publicDecrypt","label":"resolveSalvo round=5 attempt=1","attempt":2,"ms":9038,"handles":3}
+{"t":"2026-12-02T10:58:48.674Z","step":"resolveSalvo","round":5,"cells":[8,20,13],"hits":[false,false,true],"tx":"0x09f7a6f7927318a6819f0eb5a4a741e7f6d855e1f4461763288070905aafa99c","gas":3929732,"hcu":3579480,"ms":14570,"decryptMs":9038,"elapsedS":369}
+{"t":"2026-12-02T10:58:48.794Z","step":"roundScore","round":5,"playerHits":5,"botHits":3,"status":2,"phase":3,"merged":true,"roundMs":43455,"elapsedS":370}
+{"t":"2026-12-02T10:58:48.794Z","step":"localSunk","round":5,"sunkBotLocal":3,"sunkPlayerLocal":0,"elapsedS":370}
+{"t":"2026-12-02T10:58:57.868Z","step":"publicDecrypt","label":"resolveBotSalvo (merged round=5) attempt=1","attempt":1,"ms":3260,"handles":3}
+{"t":"2026-12-02T10:59:13.341Z","step":"resolveBotSalvo","hits":[true,false,true],"tx":"0x42b6fa5686d7b7dc32e89cde6a5427bcb0d590103eabc2a6fe11d5ed232c8eeb","gas":433462,"hcu":0,"ms":15472,"decryptMs":3260,"elapsedS":394}
+{"t":"2026-12-02T10:59:13.428Z","step":"localSunk","round":5,"sunkBotLocal":3,"sunkPlayerLocal":3,"elapsedS":394}
+{"t":"2026-12-02T10:59:13.429Z","step":"roundDone","round":5,"merged":true,"txs":3,"playerHits":5,"botHits":5,"status":2,"elapsedS":394}
+{"t":"2026-12-02T10:59:24.534Z","step":"fireSalvo","round":6,"cells":[19,15,21],"tx":"0x43202456cb050aefe7f404b886d7d2a6c8d2d41846b556d0673dfca8ed7f0551","gas":3519979,"hcu":3579480,"ms":5553,"elapsedS":405}
+{"t":"2026-12-02T10:59:30.037Z","step":"publicDecrypt","label":"resolveSalvo round=6 attempt=1","attempt":1,"ms":5385,"handles":3}
+{"t":"2026-12-02T10:59:48.633Z","step":"resolveSalvo","round":6,"cells":[19,15,21],"hits":[false,false,false],"tx":"0xb86c990b62e08e41445651cc3fc442e49942b71910904577308029245a522c34","gas":3921417,"hcu":3579480,"ms":18542,"decryptMs":5385,"elapsedS":429}
+{"t":"2026-12-02T10:59:48.738Z","step":"roundScore","round":6,"playerHits":5,"botHits":5,"status":2,"phase":3,"merged":true,"roundMs":29757,"elapsedS":430}
+{"t":"2026-12-02T10:59:48.739Z","step":"localSunk","round":6,"sunkBotLocal":3,"sunkPlayerLocal":3,"elapsedS":430}
+{"t":"2026-12-02T10:59:57.981Z","step":"publicDecrypt","label":"resolveBotSalvo (merged round=6) attempt=1","attempt":1,"ms":3400,"handles":3}
+{"t":"2026-12-02T11:00:13.051Z","step":"resolveBotSalvo","hits":[false,false,false],"tx":"0x0786434b673d8d49c75f7eb2253294984b2bc2a2b8dde664b431dd02ff6b04c2","gas":422708,"hcu":0,"ms":15067,"decryptMs":3400,"elapsedS":454}
+{"t":"2026-12-02T11:00:13.153Z","step":"localSunk","round":6,"sunkBotLocal":3,"sunkPlayerLocal":3,"elapsedS":454}
+{"t":"2026-12-02T11:00:13.153Z","step":"roundDone","round":6,"merged":true,"txs":3,"playerHits":5,"botHits":5,"status":2,"elapsedS":454}
+{"t":"2026-12-02T11:00:23.929Z","step":"fireSalvo","round":7,"cells":[23,24,26],"tx":"0xc54b4932dcaa7d12761dd6074315a966de8113ec04530e7baadace4e4f99f8f6","gas":3519975,"hcu":3579480,"ms":5058,"elapsedS":465}
+{"t":"2026-12-02T11:00:31.885Z","step":"publicDecrypt","label":"resolveSalvo round=7 attempt=1","attempt":1,"ms":7869,"handles":3}
+{"t":"2026-12-02T11:00:36.211Z","step":"resolveSalvo","round":7,"cells":[23,24,26],"hits":[false,false,false],"tx":"0x5ece137dd05dbd6193436779c51573bbd25c7ae15b0081b87a7c962bac072ad6","gas":3923402,"hcu":3579480,"ms":4271,"decryptMs":7869,"elapsedS":477}
+{"t":"2026-12-02T11:00:36.293Z","step":"roundScore","round":7,"playerHits":5,"botHits":5,"status":2,"phase":3,"merged":true,"roundMs":17422,"elapsedS":477}
+{"t":"2026-12-02T11:00:36.293Z","step":"localSunk","round":7,"sunkBotLocal":3,"sunkPlayerLocal":3,"elapsedS":477}
+{"t":"2026-12-02T11:00:45.452Z","step":"publicDecrypt","label":"resolveBotSalvo (merged round=7) attempt=1","attempt":1,"ms":3321,"handles":3}
+{"t":"2026-12-02T11:00:47.945Z","step":"resolveBotSalvo","hits":[false,false,false],"tx":"0x0d24b38a0626aa9776a957ab774126e12754747d40c2f14c0d6272d9a8ebeb30","gas":422768,"hcu":0,"ms":2492,"decryptMs":3321,"elapsedS":489}
+{"t":"2026-12-02T11:00:48.027Z","step":"localSunk","round":7,"sunkBotLocal":3,"sunkPlayerLocal":3,"elapsedS":489}
+{"t":"2026-12-02T11:00:48.028Z","step":"roundDone","round":7,"merged":true,"txs":3,"playerHits":5,"botHits":5,"status":2,"elapsedS":489}
+{"t":"2026-12-02T11:01:12.807Z","step":"fireSalvo","round":8,"cells":[28,31,33],"tx":"0x86ef0822164535b2c10db2232ef50efa58d3038c5d94b67149daac51840dd918","gas":3519975,"hcu":3579480,"ms":19194,"elapsedS":514}
+{"t":"2026-12-02T11:01:13.289Z","step":"publicDecryptRetry","label":"resolveSalvo round=8 attempt=1","attempt":1,"error":"2 handles are not allowed for public decryption: 0x7cc4378686d2f084f65c54c1e5ccad8706ff5ddddaff0000000000aa36a70000, 0x4c6a067a0073c0ad77171acfa34e9eb9e3353f75a6ff0000000000aa36a70000\n\nVersion: @zama-fhe/relayer-sdk@0.4.1"}
+{"t":"2026-12-02T11:01:22.172Z","step":"publicDecrypt","label":"resolveSalvo round=8 attempt=1","attempt":2,"ms":9247,"handles":3}
+{"t":"2026-12-02T11:01:36.397Z","step":"resolveSalvo","round":8,"cells":[28,31,33],"hits":[false,false,false],"tx":"0x95961293d5cc0ead86f97415677f87d1a23d5eb01bc9858544eb2982946f9d79","gas":987723,"hcu":1809096,"ms":14217,"decryptMs":9247,"elapsedS":537}
+{"t":"2026-12-02T11:01:36.473Z","step":"roundScore","round":8,"playerHits":5,"botHits":5,"status":2,"phase":1,"merged":false,"roundMs":42860,"elapsedS":537}
+{"t":"2026-12-02T11:01:36.473Z","step":"localSunk","round":8,"sunkBotLocal":3,"sunkPlayerLocal":3,"elapsedS":537}
+{"t":"2026-12-02T11:01:46.308Z","step":"publicDecrypt","label":"botHunt round=8 attempt=0","attempt":1,"ms":3938,"handles":3}
+{"t":"2026-12-02T11:02:00.596Z","step":"botFireSalvo","round":8,"targets":[30,29,28],"targeted":false,"tx":"0xb1f16cdf3791afb0fa115def95fa1d837eb77b4a5a2302f57b026fdfdb847bb7","gas":3968412,"hcu":3579480,"ms":14209}
+{"t":"2026-12-02T11:02:05.979Z","step":"publicDecrypt","label":"resolveBotSalvo round=8 attempt=1","attempt":1,"ms":5302,"handles":3}
+{"t":"2026-12-02T11:02:13.036Z","step":"resolveBotSalvo","round":8,"targets":[30,29,28],"hits":[false,false,true],"tx":"0x9fc65b1f9ed72ecbc57c5cfd6c4645bf6cd3a2e0369ce73d9a2f634c2c95939a","gas":423091,"hcu":0,"ms":7056,"decryptMs":5302}
+{"t":"2026-12-02T11:02:13.036Z","step":"botMoveMs","round":8,"ms":30757}
+{"t":"2026-12-02T11:02:13.110Z","step":"localSunk","round":8,"sunkBotLocal":3,"sunkPlayerLocal":3,"elapsedS":574}
+{"t":"2026-12-02T11:02:13.110Z","step":"roundDone","round":8,"merged":false,"txs":4,"playerHits":5,"botHits":6,"status":2,"elapsedS":574}
+{"t":"2026-12-02T11:02:24.379Z","step":"fireSalvo","round":9,"cells":[35,1,6],"tx":"0x4b729a687d8d622b5aac27136a8d344ee408caba5fd9e6cd1d241c48af50f57f","gas":3519979,"hcu":3579480,"ms":5479,"elapsedS":585}
+{"t":"2026-12-02T11:02:24.497Z","step":"roundError","consecutiveErrors":1,"error":"execution reverted","elapsedS":585}
+{"t":"2026-12-02T11:02:38.468Z","step":"publicDecrypt","label":"resolveSalvo (recovered) attempt=1","attempt":1,"ms":3217,"handles":3}
+{"t":"2026-12-02T11:02:48.793Z","step":"resolveSalvoRecovered","hits":[true,false,false],"tx":"0x8eacbbfd1554a8b0e3ffba65503ae249574943d70899a6072b863051e77b01d2","gas":4034696,"hcu":3579480,"ms":10273,"decryptMs":3217,"elapsedS":610}
+{"t":"2026-12-02T11:02:57.943Z","step":"publicDecrypt","label":"resolveBotSalvo (merged round=9) attempt=1","attempt":1,"ms":3330,"handles":3}
+{"t":"2026-12-02T11:03:00.013Z","step":"resolveBotSalvo","hits":[false,true,false],"tx":"0x513fb8c7c2b22406ad43a4521a29b34f5d48502704bca2a0f402b73db1c25b4a","gas":434858,"hcu":0,"ms":2067,"decryptMs":3330,"elapsedS":621}
+{"t":"2026-12-02T11:03:00.101Z","step":"localSunk","round":9,"sunkBotLocal":3,"sunkPlayerLocal":3,"elapsedS":621}
+{"t":"2026-12-02T11:03:00.101Z","step":"roundDone","round":9,"merged":true,"txs":3,"playerHits":6,"botHits":6,"status":2,"elapsedS":621}
+{"t":"2026-12-02T11:03:05.644Z","step":"gameFinished","rounds":9,"winnerIsBot":true,"playerHits":6,"botHits":7,"sunkBotLocal":3,"sunkPlayerLocal":7,"sunkBotOnchain":0,"sunkPlayerOnchain":0,"elapsedS":626}
+{"t":"2026-12-02T11:03:13.019Z","step":"revealBoards","tx":"0x91a2973965e73da4f881a83f1666a28075f25a9542310db02443c56bb7ef58b7","gas":3271335,"hcu":0,"ms":7375,"elapsedS":634}
+{"t":"2026-12-02T11:03:17.990Z","step":"publicDecrypt","label":"confirmReveal attempt=1","attempt":1,"ms":4397,"handles":14}
+{"t":"2026-12-02T11:03:36.288Z","step":"confirmReveal","tx":"0xdba8c050beedfa749fc6336b7ac056ea9ea0b07f7cb212c87fb9867a8682c4f2","gas":646319,"hcu":0,"ms":18297,"decryptMs":4397,"elapsedS":657}
+{"t":"2026-12-02T11:03:36.380Z","step":"revealed","playerCells":[1,2,3,16,17,27,28],"botCells":[3,4,5,13,14,34,35],"elapsedS":657}
+{"t":"2026-12-02T11:03:55.993Z","step":"verifyOwnBoard","ownDecrypted":[1,2,3,16,17,27,28],"ownBoardMatch":true,"elapsedS":677}
+{"t":"2026-12-02T11:03:55.993Z","step":"verifySunk","sunkBotLocal":3,"sunkBotFromReveal":3,"sunkBotMatch":true,"sunkPlayerLocal":7,"sunkPlayerFromReveal":7,"sunkPlayerMatch":true,"elapsedS":677}
+{"t":"2026-12-02T11:03:55.993Z","step":"verifyReveal","playerCellsDistinct":7,"botCellsDistinct":7,"hitsVerified":true,"ownBoardMatch":true,"winnerIsBot":true,"elapsedS":677}
+{"t":"2026-12-02T11:03:56.093Z","step":"balanceAfter","eth":0.04549783553022884,"elapsedS":677}
+{"t":"2026-12-02T11:03:56.097Z","step":"done","gameId":1,"rounds":9,"winnerIsBot":true,"totalWallClockS":677}

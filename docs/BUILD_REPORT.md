@@ -13,7 +13,10 @@
 4. Stakes: free play.
 5. Endgame: reveal both boards after the game is over (for demo). `revealBoards()` reverts mid-game.
 6. Shots: salvo, 3 per turn in one tx; only the 3 hit bits are publicly decrypted.
-7. Sunk is lazy and cosmetic (win is by hit count 7).
+7. Sunk is lazy and cosmetic (win is by hit count 7). The contract keeps
+   sunk ebools encrypted until someone asks (`checkSunk`/`resolveSunk`);
+   the frontend derives sunk locally from the public hit history instead
+   (2 Dec 2026) and never runs the onchain check during rounds.
 
 ### Versions verified (30 Nov 2026)
 
@@ -39,7 +42,7 @@ The FHEVM stack only works together at specific pins; the template/plugin pin
   deploy script/tests/frontend keep working). v1 archived verbatim in
   `archive/v1/` with a README noting the v1 Sepolia deployment. Compiles with
   Hardhat 2 + `viaIR: true`.
-- `test/ConfidentialBattleship.ts` — REWRITTEN, 13 tests (v1 suite archived).
+- `test/ConfidentialBattleship.ts` — REWRITTEN, 15 tests (v1 suite archived; 13 v2 tests + 2 for `createGameAndDeploy`, added 2 Dec 2026).
 - `scripts/deploy.ts` — unchanged (same contract name); NOT run for v2.
 - `docs/DESIGN_PLAN.md` — v2 section at top (locked design, zone layout,
   salvo, lazy sunk, why faster, mock timings); v1 sections marked superseded.
@@ -54,13 +57,16 @@ Sparse encrypted ship cells (7 per fleet, `euint8` 0–35), never a 36-cell
 grid. Placement is zone construction: each ship is confined to a 2-row band
 (ship0 rows 0–1, ship1 rows 2–3, ship2 rows 4–5), so a whole fleet is valid by
 construction — no overlap check, no validity decrypt, one `deployFleet` tx
-per side. Each ship is drawn as an unbiased index into its valid placements
+per side, or a single `createGameAndDeploy` tx (2 Dec 2026) that does create
++ both fleets at once. Each ship is drawn as an unbiased index into its valid placements
 (`rem(randEuint16, total)`, totals 8/16 are powers of two, so unbiased),
 split with comparisons + `FHE.select` (NOT div/rem — measured 35% cheaper,
 same mapping). A salvo computes 3 hit bits + per-ship hit-count updates +
 3 sunk ebools on ciphertext and decrypts ONLY the 3 hit bits (two-step
 `fireSalvo` → `resolveSalvo`); sunk ebools stay encrypted until someone asks
-(`checkSunk`/`resolveSunk`). Win is by hit count 7. The bot's targets come
+(`checkSunk`/`resolveSunk`) — the contract's manual re-check; the frontend
+derives sunk locally from the public hit history during rounds (2 Dec 2026).
+Win is by hit count 7. The bot's targets come
 from public state only: plaintext neighbours of unresolved hits (targeted
 mode, no decrypt) or 3 uniform hunt draws (hunt mode). Public shot history
 is 36-bit masks (`uint64`). Endgame reveal is gated on `STATUS_FINISHED` and
@@ -68,8 +74,8 @@ is the only path that ever decrypts ship cells.
 
 ### Test results (v2)
 
-`npx hardhat test` — **13 passing, 0 failing, ~13s** (mock mode, 30 Nov 2026,
-re-run 4× with the same result):
+`npx hardhat test` — **15 passing, 0 failing, ~14s** (mock mode, 2 Dec 2026,
+re-run with the same result):
 
 1. Creates a game in PLACING status.
 2. Deploys both fleets in 1 tx each with zero decrypts → ACTIVE.
@@ -83,7 +89,66 @@ re-run 4× with the same result):
 10. Win at 7 hits + reveal afterwards (revealed player cells match the user-decrypted board; every player hit is in the revealed bot fleet; loser's fleet fully sunk after final check).
 11. `revealBoards` reverts mid-game.
 12. `abandonGame`: player any time, stranger only after 24h.
-13. Gas + HCU measurement per function + full-game timing test with smart targeting.
+13. Gas + HCU measurement per function + full-game timing test with smart targeting (now also measures `createGameAndDeploy`: 3,012,169 gas / 11,959,856 HCU in mock).
+14. `createGameAndDeploy`: one tx creates a game with both fleets → ACTIVE (emits `GameCreated` + `FleetsDeployed`; further `deployFleet` reverts; next game still gets the next id).
+15. Salvo plays from a game created via `createGameAndDeploy` (masks/hits update correctly).
+
+### v3 single-transaction setup (2 Dec 2026 — built, NOT yet deployed)
+
+Jake wanted setup in one wallet popup instead of three (`createGame` +
+`deployFleet` ×2, plus the auto own-fleet decrypt signature). Changes:
+
+- Contract: `createGame()` / `deployFleet()` bodies moved to internal
+  `_createGame()` / `_deployFleet()` (internal calls preserve `msg.sender`,
+  so the `NotPlayer` check still works); the externals are thin wrappers
+  with identical behaviour. New `createGameAndDeploy()` composes them:
+  create + both fleets in one call, same events, ends ACTIVE. No game-logic
+  change. Mock gas/HCU: 3,012,169 gas / 11,959,856 HCU (~60% of the inferred
+  ~20M per-tx limit).
+- Frontend: `setupGame()` sends one `createGameAndDeploy` tx; the automatic
+  own-fleet decrypt is gone from setup — "Show my ships" is a manual button
+  on the Your Fleet tab (one signature, only when tapped). `newGame()` /
+  `autoDeploy()` remain for resuming a PLACING game.
+- Tests: 15 passing (see list above).
+
+**DEPLOYED 2 Dec 2026.** v3 is live at
+[`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4)
+(deploy tx `0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308`,
+block 12256281, record `deployments/sepolia-v3.json`). The address is swapped
+in `frontend/src/lib/abi.ts` and the docs that quote it. The merged targeted
+bot move (resolveSalvo also fires the bot's salvo in targeted mode) went in
+with the same deploy — 18 tests passing, full game verified in the browser
+test (targeted round 3 txs, hunt round 4 txs). Etherscan source verification
+is still pending — it needs an Etherscan API key.
+
+### v3 Sepolia deploy + live smoke test (2 Dec 2026, DONE)
+
+**Deployment** (`deployments/sepolia-v3.json`):
+
+| Field | Value |
+|---|---|
+| Contract | `0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4` |
+| Etherscan | https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4 |
+| Deploy tx | `0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308` |
+| Block | 12256281 |
+| Deploy gas | 26,523,780 |
+| Deployer | `0x133aa08b90246344227cF0ba546beb471A406A8e` (balance 0.050979540 ETH before) |
+| Verification | **PENDING** — needs an Etherscan API key (`npx hardhat verify --network sepolia 0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`) |
+
+**Live full game** (`scripts/smoke-sepolia-v3.ts`, log
+`deployments/smoke-v3.log.jsonl`, 111 lines) — game 1 on the v3 contract,
+played with smart targeting. **Bot won 7–6 in 9 rounds, 11m17s wall-clock.**
+Setup was 1 tx (`createGameAndDeploy`, 8,404,612 gas, HCU 11,959,856 =
+mock exactly). 5 rounds merged (3 txs each), 4 rounds hunt (4 txs each);
+34 txs total, **0 sunk-check txs**. Reveal verified: 7 distinct cells per
+board, every hit in the revealed fleet. **User-decrypt ("Show my ships")
+proven live**: the player's own board decrypted under the wallet key
+matches the revealed board exactly. **Locally derived sunk proven live**:
+the sunk masks computed from the public hit masks match the masks computed
+from the revealed boards (bot 3, player 7). Two transient `execution
+reverted` failures mid-game auto-recovered via the retry paths. Whole game
+cost 0.0054817 ETH by balance delta (deployer 0.050979540 →
+0.045497836 ETH). See `docs/GAS.md` for the full table.
 
 ### v2 Sepolia deploy + live smoke test (30 Nov 2026, DONE)
 
@@ -174,8 +239,9 @@ re-measured live.
    0–1, len-2 ships are horizontal/vertical in their zones. Exact cells stay
    encrypted; both fleets share the same zones. Documented in the contract,
    README and DESIGN_PLAN.
-2. **`deployFleet` is the heaviest call (5.98M HCU, ~30% of the inferred
-   limit).** Mock HCU ≠ Sepolia HCU; re-measure live before submitting.
+2. **`createGameAndDeploy` is the heaviest call (11.96M HCU mock, ~60% of
+   the inferred limit).** The two `deployFleet`s inside it are 5.98M HCU
+   each. Mock HCU ≠ Sepolia HCU; re-measure live before submitting.
 3. **Bot hunt draw bias +0.055%** (rem 36). Placement draws are unbiased.
 4. **Mock wall-clock (1.3–2.5s/game) is not Sepolia time.** Sepolia
    projection ~3.5–7 min; ~2–3 min is best-case only.

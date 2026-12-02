@@ -1,9 +1,10 @@
-// Deploy ConfidentialBattleship v2 (FAST: 6x6, 3 ships, salvo) to Sepolia.
+// Deploy ConfidentialBattleship v3 (single-tx setup + merged targeted bot
+// move + local sunk derivation) to Sepolia.
 // DO NOT RUN without Jake's approval + a funded Sepolia deployer wallet.
 // Uses hre.ethers.deployContract (NOT hardhat-deploy) and .env.sepolia for
 // the deployer private key (see hardhat.config.ts).
-// Writes the deployment record to deployments/sepolia-v2.json — it does NOT
-// touch deployments/sepolia.json (v1: 0x18F13AEa969c0692d2200B12326a0dB40Af888e7).
+// Writes the deployment record to deployments/sepolia-v3.json — it does NOT
+// touch deployments/sepolia.json (v1) or deployments/sepolia-v2.json.
 //   npm run deploy:sepolia
 import { ethers } from "hardhat";
 import * as fs from "fs";
@@ -21,7 +22,7 @@ async function main() {
   console.log("Deploy tx:", deployTx?.hash);
   const receipt = await contract.waitForDeployment().then(() => deployTx?.wait());
   const address = await contract.getAddress();
-  console.log("ConfidentialBattleship v2 deployed to:", address);
+  console.log("ConfidentialBattleship v3 deployed to:", address);
   console.log("Next game id:", (await contract.nextGameId()).toString());
 
   const gasUsed = receipt ? Number(receipt.gasUsed) : null;
@@ -31,7 +32,7 @@ async function main() {
   const balanceAfter = await ethers.provider.getBalance(deployer.address);
   const record = {
     contract: "ConfidentialBattleship",
-    version: "v2",
+    version: "v3",
     network: "sepolia",
     chainId: 11155111,
     address,
@@ -48,9 +49,9 @@ async function main() {
     verified: false,
     verificationNote: "pending: run npx hardhat verify --network sepolia <address>",
   };
-  const outPath = path.join(__dirname, "..", "deployments", "sepolia-v2.json");
+  const outPath = path.join(__dirname, "..", "deployments", "sepolia-v3.json");
   fs.writeFileSync(outPath, JSON.stringify(record, null, 2) + "\n");
-  console.log("Deployment record written to deployments/sepolia-v2.json");
+  console.log("Deployment record written to deployments/sepolia-v3.json");
   console.log(JSON.stringify(record, null, 2));
   console.log("Verify with: npx hardhat verify --network sepolia", address);
 }

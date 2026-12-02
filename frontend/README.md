@@ -1,9 +1,9 @@
 # Confidential Battleship — Frontend
 
 "Battle At Sea" pirate UI for the Zama Season 5 Confidential Battleship
-(v2, 6×6, salvo vs Bot), wired to the live Sepolia contract.
+(v3, 6×6, salvo vs Bot), wired to the live Sepolia contract.
 
-- **Contract (Sepolia, v2):** [`0x1353584242De026069643e510C577C3f88A31BfC`](https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC) — verified on Etherscan (30 Nov 2026)
+- **Contract (Sepolia, v3):** [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) — deployed 2 Dec 2026; source verification on Etherscan pending (needs an Etherscan API key)
 - **Contract docs:** `../docs/README.md`, `../docs/BUILD_REPORT.md`, `../docs/GAS.md`
 - **Reference art:** `~/workspace/user/media_library/image/IMG_2248.jpeg`
   (recreated with original SVG/CSS assets — the reference image itself is
@@ -12,8 +12,9 @@
 ## How to play
 
 1. Connect a wallet (MetaMask) — the app switches you to Sepolia.
-2. **Auto Deploy** — the contract places both fleets at random, in secret.
-   One transaction per fleet, no decrypt wait (~24s live).
+2. **Auto Deploy** — the contract places both fleets at random, in secret,
+   in a single transaction. No decrypt wait. Your own ships stay hidden
+   until you tap **Show my ships** (one signature, only when you ask).
 3. **Start**, then tap 3 squares on the Enemy Sea and press **Fire Salvo!**
    The contract checks the shots against the encrypted board and returns
    only 3 hit/miss bits. The bot fires back automatically.
@@ -31,7 +32,7 @@ npm run build    # production build -> dist/
 npm run preview  # serve the production build locally
 ```
 
-## Deploy to Vercel (needs Jake's approval — not deployed yet)
+## Deploy to Vercel
 
 ```bash
 cd frontend
@@ -40,6 +41,21 @@ vercel          # or import the repo in the Vercel dashboard, root: frontend/
 
 No environment variables are needed: the contract address and the public
 Sepolia RPC are in `src/lib/abi.ts`. No secrets live in this folder.
+
+**Status 30 Nov 2026:** Jake approved the deploy. Code is on GitHub
+(`Krusherk/battleshipz`, commit `8d29827`, see below) but the PNG assets
+could NOT be pushed through the GitHub connector — its snapshot push
+rejects binary files ("not UTF-8"), so `public/assets/ships/*.png` and
+`public/assets/background/*.png` are not in the repo yet and a Vercel
+build from Git would ship with broken ship images. They need a real
+`git push` (binary-capable) from a machine with repo access.
+The Vercel connector is also blocked: every call fails 403 on team
+scope `krusherks-projects` (`team_CGQh3oFhiySvAG4vFpy7ZDuB`) and the
+suggested `authorize_team_access` tool does not exist in the connector
+(same blocker as the Adunni deploy on 30 Nov 2026, which went through
+the Vercel dashboard browser instead). Fastest path: push the PNGs
+with real git, then import the repo in the Vercel dashboard with
+root directory `frontend/`.
 
 ## Architecture
 
@@ -60,12 +76,16 @@ src/
 ```
 
 Game flow (ported from `../scripts/smoke-sepolia-v2.ts`, which played a
-full live game on this contract): connect → `createGame` → `deployFleet`
-×2 → salvos (`fireSalvo` → public-decrypt 3 hit bits → `resolveSalvo`,
-lazy `checkSunk`/`resolveSunk` after hitting salvos) → bot move
+full live game on this contract): connect → `createGameAndDeploy` (one tx:
+create + both fleets) → salvos (`fireSalvo` → public-decrypt 3 hit bits → `resolveSalvo`,
+sunk derived locally from the public hit history — no onchain sunk check
+during rounds) → bot move
 (targeted plaintext targets need no proof; hunt draws are decrypted,
 3 distinct unfired cells picked, `botPickTargets` redraws on duplicates)
-→ win at 7 hits → `revealBoards` + `confirmReveal`. Every slow step
+→ win at 7 hits → `revealBoards` + `confirmReveal`. Fire Salvo and cell
+selection are disabled whenever the onchain phase is not the player's
+turn, so a tap during the bot's move can never reach the contract.
+Every slow step
 shows a status banner with progress ("Deploying fleet…",
 "Decrypting hit/miss…", "Bot is firing…") — never a dead screen.
 Stale-RPC reads are handled by polling state until it reflects the last

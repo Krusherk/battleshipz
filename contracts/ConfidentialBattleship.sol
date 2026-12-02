@@ -331,6 +331,23 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     // Game creation + placement (whole fleet in ONE tx, zero decrypts)
     // ------------------------------------------------------------------------
     function createGame() external returns (uint256 gameId) {
+        return _createGame();
+    }
+
+    /// @notice Create a game AND deploy both fleets in ONE transaction —
+    ///         a single wallet popup for setup instead of three
+    ///         (createGame + deployFleet x2). Emits exactly the same events
+    ///         the separate calls would (GameCreated, then FleetsDeployed
+    ///         once both fleets commit) and ends with status ACTIVE.
+    /// @dev Internal calls preserve msg.sender, so the NotPlayer check in
+    ///      _deployFleet still sees the original caller.
+    function createGameAndDeploy() external returns (uint256 gameId) {
+        gameId = _createGame();
+        _deployFleet(gameId, false);
+        _deployFleet(gameId, true);
+    }
+
+    function _createGame() internal returns (uint256 gameId) {
         gameId = _nextGameId++;
         Game storage g = _games[gameId];
         g.player = msg.sender;
@@ -346,6 +363,10 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     ///         resolve step. Call once per side; when both sides are
     ///         committed the game becomes ACTIVE.
     function deployFleet(uint256 gameId, bool isBot) external {
+        _deployFleet(gameId, isBot);
+    }
+
+    function _deployFleet(uint256 gameId, bool isBot) internal {
         Game storage g = _games[gameId];
         if (msg.sender != g.player) revert NotPlayer();
         if (g.status != STATUS_PLACING) revert NotPlacing();
@@ -475,6 +496,12 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     ///      result. If the player reaches 7 hits the game finishes; otherwise
     ///      the phase becomes BOT_TURN and the bot's targets are prepared in
     ///      the same call (so the bot move needs no extra randomness call).
+    ///      Targeted mode goes one step further: the bot's targets are
+    ///      deterministic plaintext neighbours from public state, so the
+    ///      bot's salvo is fired in THIS call too — phase goes straight to
+    ///      BOT_RESOLVING and no separate botFireSalvo tx is needed. Hunt
+    ///      mode still stops at BOT_TURN: the draws must be decrypted
+    ///      offchain before the bot can fire, so botFireSalvo stays.
     function resolveSalvo(
         uint256 gameId,
         bytes32[] memory handles,
@@ -489,6 +516,13 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
         _applySalvoResult(g, gameId, false, hits);
         if (g.status == STATUS_ACTIVE) {
             _prepareBotTargets(g, gameId);
+            if (g.botTargeted) {
+                // Merged targeted bot fire (see _fireBotSalvo): the targets
+                // are plaintext, so nothing needs decrypting first.
+                // botTargetReady stays true until resolveBotSalvo so the
+                // frontend can still read the targets for its replay.
+                _fireBotSalvo(g, gameId, g.botTargets);
+            }
         }
     }
 
@@ -497,7 +531,10 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     ///      exactly; pass empty handles/cleartexts/proof (nothing to decrypt).
     ///      Hunt mode: `handles`/`cleartexts`/`proof` are the 3 hunt draws;
     ///      each target must be one of the decrypted draws. Either way the
-    ///      targets must be distinct, in range and unfired.
+    ///      targets must be distinct, in range and unfired. In targeted mode
+    ///      this is normally NOT called — resolveSalvo already fired the bot
+    ///      (see _fireBotSalvo); it stays for hunt mode and for a redrawn
+    ///      preview.
     function botFireSalvo(
         uint256 gameId,
         uint8[3] memory targets,
@@ -512,6 +549,22 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
         _validateSalvoCells(targets, g.botFiredMask);
         _verifyBotTargets(g, targets, handles, abiEncodedCleartexts, decryptionProof);
 
+        _fireBotSalvo(g, gameId, targets);
+        g.botTargetReady = false;
+    }
+
+    /// @notice The bot's fire itself, shared by botFireSalvo and by the
+    ///         merged targeted path inside resolveSalvo.
+    /// @dev Computes the bot's 3 hit bits on ciphertext, makes only those
+    ///      bits publicly decryptable, stores the pending salvo (isBot) and
+    ///      moves the phase to BOT_RESOLVING. botFireSalvo validates the
+    ///      targets before calling this; the merged path passes the targets
+    ///      _prepareBotTargets just computed, which are distinct, in range
+    ///      and unfired by construction. Does NOT touch botTargetReady:
+    ///      botFireSalvo clears it, while the merged path leaves it set
+    ///      until resolveBotSalvo so getBotTargetHandles stays readable
+    ///      for the frontend replay.
+    function _fireBotSalvo(Game storage g, uint256 gameId, uint8[3] memory targets) internal {
         (ebool[3] memory hits, ebool[3] memory sunk) = _computeSalvo(g.playerFleet, targets);
         ebool[3] memory pubHits;
         for (uint8 j = 0; j < SALVO_SIZE; j++) {
@@ -521,7 +574,6 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
         for (uint8 s = 0; s < SHIP_COUNT; s++) {
             g.playerFleet.sunk[s] = sunk[s];
         }
-        g.botTargetReady = false;
         g.phase = PHASE_BOT_RESOLVING;
         emit SalvoFired(gameId, targets, true);
     }
@@ -539,6 +591,11 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
         if (!g.pendingSalvo.exists || !g.pendingSalvo.isBot) revert NoPendingSalvo();
         bool[3] memory hits = _verifySalvoHandles(g, handles, abiEncodedCleartexts, decryptionProof);
         _applySalvoResult(g, gameId, true, hits);
+        // The bot's preview is consumed now. In the unmerged path
+        // botFireSalvo already cleared it; in the merged targeted path
+        // it was deliberately left set so getBotTargetHandles stayed
+        // readable for the replay — clear it here for both.
+        g.botTargetReady = false;
     }
 
     /// @notice Redraw the bot's hunt targets (e.g. all 3 draws were already

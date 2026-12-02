@@ -1,0 +1,19 @@
+{
+  "contract": "ConfidentialBattleship",
+  "version": "v3",
+  "network": "sepolia",
+  "chainId": 11155111,
+  "address": "0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4",
+  "deployTx": "0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308",
+  "deployBlock": 12256281,
+  "deployGasUsed": 26523780,
+  "deployGasPriceWei": 11,
+  "deployCostEth": "0.00000000029176158",
+  "deployer": "0x133aa08b90246344227cF0ba546beb471A406A8e",
+  "deployedAt": "2026-12-02T10:50:25.039Z",
+  "balanceBeforeEth": "0.0509795399983632",
+  "balanceAfterEth": "0.05097953970660162",
+  "etherscan": "https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4",
+  "verified": false,
+  "verificationNote": "pending: run npx hardhat verify --network sepolia <address>"
+}

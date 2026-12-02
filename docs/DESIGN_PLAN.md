@@ -29,6 +29,18 @@ verbatim in `archive/v1/` and its sections below are marked v1/superseded.
   ship per zone, so ships cannot overlap or leave the board by construction.
   `deployFleet(gameId, isBot)` generates ALL 3 ships in ONE transaction,
   zero placement decrypts, sets `committed=true`, hit counts to encrypted 0.
+- **Single-transaction setup (2 Dec 2026):** `createGameAndDeploy()` creates
+  a game AND deploys both fleets in ONE call — one wallet popup for setup
+  instead of three (`createGame` + `deployFleet` x2). It is just
+  `_createGame()` + `_deployFleet(player)` + `_deployFleet(bot)` composed
+  internally (internal calls preserve `msg.sender`, so the `NotPlayer`
+  check still works); it emits the same events the separate calls would
+  (`GameCreated`, then `FleetsDeployed`) and ends with status ACTIVE.
+  `createGame()` and `deployFleet()` remain as thin wrappers with identical
+  behaviour. The player's own-fleet decrypt is NOT part of setup: it needs
+  an EIP-712 signature, which cannot go inside a transaction, so the
+  frontend shows the fleet only when the player taps "Show my ships".
+  (v3 — not yet deployed; live contract is still the v2 address.)
 - **Shots: SALVO, 3 shots per turn in ONE tx.** `fireSalvo(gameId, uint8[3])`
   validates phase PLAYER_TURN, distinct cells, 0–35, unfired (public masks as
   `uint64`, bit i = cell i). Computes 3 hit ebools (each OR over 7 fleet
@@ -41,6 +53,19 @@ verbatim in `archive/v1/` and its sections below are marked v1/superseded.
   phase=BOT_TURN and bot targets are prepared in the same call.
   Bot salvo is the same flow (`botFireSalvo` / `resolveBotSalvo`), bot targets
   the PLAYER fleet, botHits==7 → FINISHED (winner bot).
+  **Merged targeted bot fire (2 Dec 2026):** when the prepared targets are
+  targeted mode (deterministic plaintext neighbours — no decrypt needed),
+  `resolveSalvo` fires the bot's salvo in the SAME tx via the shared
+  `_fireBotSalvo` internal (same computation as `botFireSalvo`: 3 hit bits
+  on ciphertext, only those bits publicly decryptable, pending salvo
+  isBot, phase straight to BOT_RESOLVING). The frontend then skips
+  `botFireSalvo` and goes straight to decrypting the bot's hit bits; it
+  reads the targets for the replay via `getBotTargetHandles`, which stays
+  readable until `resolveBotSalvo` clears the preview. Hunt mode is
+  unchanged: it stops at BOT_TURN because the draws must be decrypted
+  offchain before the bot can fire, so `botFireSalvo`/`botPickTargets`
+  stay. A targeted round is 3 txs + 2 decrypts; a hunt round is 4 txs +
+  3 decrypts (the extra decrypt is the hunt draws).
 - **Bot targeting (public state only, onchain `FHE.rand` for hunt):**
   targeted mode — if there are unresolved bot hits (botHitMask cells whose
   neighbours are unfired), targets = first 3 unfired orthogonal neighbours of
@@ -61,7 +86,18 @@ verbatim in `archive/v1/` and its sections below are marked v1/superseded.
   `resolveSunk` verifies handles + `checkSignatures`, sets sunk-mask bits and
   emits `ShipSunk` for NEWLY sunk ships only. Sunk is cosmetic for the win
   (win is by hit count 7), so a game can finish without a sunk check.
-  Frontend/smoke test should call `checkSunk` after a hitting salvo.
+  The frontend does NOT call them during rounds any more (2 Dec 2026): it
+  derives sunk locally from the public hit history (`sunkMaskFromHits` in
+  `frontend/src/lib/game.ts` — zones are public row bands with one ship
+  each, so hits-in-a-zone == that ship's length means sunk). A hitting
+  round used to cost 6 txs + 3 decrypts (fire + resolve + checkSunk +
+  resolveSunk + botFire + resolveBot); with the sunk checks dropped it
+  cost 4 txs + 2 decrypts, and with the merged targeted bot fire (above)
+  a targeted round now costs 3 txs + 2 decrypts (a hunt round: 4 txs +
+  3 decrypts, the extra decrypt being the hunt draws), measured in the
+  Playwright browser test. `checkSunk`/`resolveSunk` stay
+  on the contract for a manual re-check, and the contract tests still
+  cover them.
 - **Endgame:** `revealBoards(gameId)` reverts unless FINISHED, marks all 14
   cells (7+7) publicly decryptable; `confirmReveal` verifies 14 handles +
   signatures, stores revealed cells. No admin peek, no mid-game reveal.
@@ -125,7 +161,7 @@ See `docs/GAS.md`.
 | Step | v1 | v2 |
 |---|---|---|
 | Placement | ~10–20 tx+decrypt steps (~2 min Sepolia) | 2 txs, 0 decrypts |
-| Shots per round | 1 per side (4 txs + 2 decrypts) | 3 per side (4 txs + 2 decrypts) |
+| Shots per round | 1 per side (4 txs + 2 decrypts) | 3 per side (3 txs + 2 decrypts targeted, 4 + 3 hunt) |
 | Rounds to win | 17 hits → ~17+ rounds | 7 hits → typically 6–10 rounds |
 | Sunk handling | 5 sunk bits decrypted every shot | lazy, only when asked |
 | Full game (mock wall-clock) | — | **1.3–2.5s** (6–10 rounds, smart targeting) |
@@ -139,11 +175,15 @@ reveal (2 txs + 1 decrypt, ~20–30s) ≈ **~3.5–7 min on Sepolia**, vs v1's
 is reachable only in a fast game (6 rounds) with fast inclusion/decrypts —
 it is a best-case projection, not a measured Sepolia number. The Sepolia
 smoke test must re-measure this live before submission.
+(v3, 2 Dec 2026: setup is a single `createGameAndDeploy` tx instead of
+three, so placement is one inclusion rather than ~15–30s of three.)
 
-### v2 test coverage (13 tests, all passing, ~13s, mock)
+### v2 test coverage (15 tests, all passing, ~14s, mock)
 
 `test/ConfidentialBattleship.ts` — create game PLACING; deploy both fleets in
-1 tx each with zero decrypts → ACTIVE; fleet validity by construction for 5
+1 tx each with zero decrypts → ACTIVE; `createGameAndDeploy` in ONE tx →
+ACTIVE (same events, further `deployFleet` reverts); salvo plays from a game
+created via `createGameAndDeploy`; fleet validity by construction for 5
 random fleets (user-decrypt own board, assert straight/contiguous/in-bounds,
 ships in correct zones, no overlaps); stranger cannot read board; salvo fire
 3 distinct cells → resolve 3 hit bits, masks/hits update correctly;
@@ -162,9 +202,11 @@ follow-up) recording wall-clock per phase.
 
 1. **Zone membership is public by design** (see table above). Exact cells
    stay encrypted; the tradeoff is documented in the contract, README and here.
-2. **`deployFleet` is the heaviest call: 5,979,928 HCU (~30% of an inferred
-   ~20M per-tx limit)** in mock. Under the limit with margin, but Sepolia HCU
-   pricing must be re-measured live — mock HCU is an indication, not a guarantee.
+2. **`createGameAndDeploy` is the heaviest call: 11,959,856 HCU in mock
+   (~60% of an inferred ~20M per-tx limit)**; the two `deployFleet`s inside
+   it are 5,979,928 HCU each (~30%). Under the limit with margin, but
+   Sepolia HCU pricing must be re-measured live — mock HCU is an
+   indication, not a guarantee.
 3. **Bot hunt draw bias +0.055%** (rem 36; first 16 cells 1821/65536 instead
    of 1820/65536). Placement draws are unbiased; only the hunt draw has bias.
 4. **Mock wall-clock (1.3–2.5s/game) is not Sepolia time.** Sepolia projection
@@ -181,6 +223,11 @@ follow-up) recording wall-clock per phase.
    `0x1353584242De026069643e510C577C3f88A31BfC` (player won 7–5, reveal
    verified). Real relayer latency (avg 5.1s/decrypt) and HCU pricing are now
    measured live and match mock. See `docs/BUILD_REPORT.md` / `docs/GAS.md`.
+9. **Sepolia smoke test DONE 2 Dec 2026 (v3)** — full game played live on
+   `0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4` (bot won 7–6, 9 rounds,
+   11m17s). Single-tx setup, 5 merged rounds (3 txs), 4 hunt rounds (4 txs),
+   0 sunk-check txs. Reveal, user-decrypt ("Show my ships") and locally
+   derived sunk all verified against the revealed boards.
 
 ---
 

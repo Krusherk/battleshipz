@@ -1,12 +1,12 @@
 // ConfidentialBattleship ABI — copied EXACTLY from the compiled artifact:
 //   artifacts/contracts/ConfidentialBattleship.sol/ConfidentialBattleship.json
-// (v2 FAST, deployed Sepolia 30 Nov 2026). Do not hand-edit entries; regenerate
+// (v3, deployed Sepolia 2 Dec 2026). Do not hand-edit entries; regenerate
 // from the artifact after any contract change.
 // No secrets here: the contract address and the public Sepolia RPC are public.
 
 import type { InterfaceAbi } from 'ethers';
 
-export const CONTRACT_ADDRESS = '0x1353584242De026069643e510C577C3f88A31BfC';
+export const CONTRACT_ADDRESS = '0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4';
 export const SEPOLIA_CHAIN_ID = 11155111;
 export const SEPOLIA_RPC_URL = 'https://ethereum-sepolia-rpc.publicnode.com';
 export const SEPOLIA_CHAIN_ID_HEX = '0xaa36a7'; // 11155111
@@ -672,6 +672,19 @@ export const CONTRACT_ABI: InterfaceAbi = [
   {
     "inputs": [],
     "name": "createGame",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "gameId",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "createGameAndDeploy",
     "outputs": [
       {
         "internalType": "uint256",

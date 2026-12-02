@@ -214,7 +214,7 @@ export async function readPublicState(
 }
 
 /**
- * Poll getPublicState every 3s until `ok(state)` is true (or timeout).
+ * Poll getPublicState every 1s until `ok(state)` is true (or timeout).
  *
  * The public Sepolia RPC is load-balanced: a view call can hit a node a few
  * blocks behind and return the PRE-tx status/phase. Never trust the first
@@ -239,7 +239,7 @@ export async function waitForState(
       });
       return s;
     }
-    await sleep(3000);
+    await sleep(1000); // poll every 1s so a confirmed tx is noticed sooner
     s = await readPublicState(contract, gameId);
   }
   return s;

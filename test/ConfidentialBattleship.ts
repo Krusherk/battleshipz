@@ -84,9 +84,22 @@ async function sunkCheck(contract: ConfidentialBattleship, gameId: bigint, isBot
   return Number(isBotFleet ? state.sunkBot : state.sunkPlayer);
 }
 
-/** Play only the bot's move for the current round (phase must be BOT_TURN).
- *  Returns { target, targeted } where target is the first fired cell. */
+/** Play only the bot's move for the current round (phase must be BOT_TURN,
+ *  or BOT_RESOLVING on the merged targeted path where resolveSalvo already
+ *  fired the bot — see _fireBotSalvo).
+ *  Returns { target, targeted, merged } where target is the first fired
+ *  cell and merged is true when the bot's fire rode inside resolveSalvo. */
 async function playBotMove(contract: ConfidentialBattleship, gameId: bigint, player: HardhatEthersSigner) {
+  const phaseNow = await contract.getPublicState(gameId);
+  if (Number(phaseNow.phase) === PHASE_BOT_RESOLVING) {
+    // Merged targeted path: the bot already fired inside resolveSalvo.
+    // Its targets stay readable via getBotTargetHandles (botTargetReady
+    // is left set until resolveBotSalvo) — read them, then resolve.
+    const [targeted, targets] = await contract.getBotTargetHandles(gameId);
+    expect(targeted).to.eq(true, "merged bot fire must be targeted mode");
+    await resolvePendingSalvo(contract, gameId);
+    return { target: Number(targets[0]), targeted: true, merged: true };
+  }
   const [targeted, targets, huntHandles] = await contract.getBotTargetHandles(gameId);
   let fireTx;
   let firstTarget: number;
@@ -114,7 +127,7 @@ async function playBotMove(contract: ConfidentialBattleship, gameId: bigint, pla
     await fireTx.wait();
   }
   await resolvePendingSalvo(contract, gameId);
-  return { target: firstTarget, targeted };
+  return { target: firstTarget, targeted, merged: false };
 }
 
 /** Smart player targeting from PUBLIC state only: unfired neighbours of hit
@@ -263,6 +276,57 @@ describe("ConfidentialBattleship v2", function () {
     const state = await contract.getPublicState(1);
     expect(Number(state.status)).to.eq(STATUS_ACTIVE);
     expect(Number(state.phase)).to.eq(PHASE_PLAYER_TURN);
+  });
+
+  it("createGameAndDeploy: ONE tx creates a game with both fleets -> ACTIVE", async function () {
+    // No publicDecrypt call anywhere in this test: setup needs none.
+    const tx = await contract.connect(signers.player).createGameAndDeploy();
+    await expect(tx)
+      .to.emit(contract, "GameCreated")
+      .withArgs(1, signers.player.address);
+    await expect(tx).to.emit(contract, "FleetsDeployed").withArgs(1);
+    const state = await contract.getPublicState(1);
+    expect(Number(state.status)).to.eq(STATUS_ACTIVE);
+    expect(Number(state.phase)).to.eq(PHASE_PLAYER_TURN);
+    expect(state.player).to.eq(signers.player.address);
+    // Both fleets are committed: the game is ACTIVE, so any further
+    // deployFleet reverts with NotPlacing (checked before the committed
+    // flag). ACTIVE itself is the proof both fleets committed — the
+    // status only flips once player AND bot fleets are in.
+    await expect(contract.connect(signers.player).deployFleet(1, false)).to.be.revertedWithCustomError(
+      contract,
+      "NotPlacing",
+    );
+    await expect(contract.connect(signers.player).deployFleet(1, true)).to.be.revertedWithCustomError(
+      contract,
+      "NotPlacing",
+    );
+    // The next game still gets the next id.
+    await (await contract.connect(signers.player).createGameAndDeploy()).wait();
+    const state2 = await contract.getPublicState(2);
+    expect(Number(state2.status)).to.eq(STATUS_ACTIVE);
+    expect(Number(await contract.nextGameId())).to.eq(3);
+  });
+
+  it("salvo plays from a game created via createGameAndDeploy", async function () {
+    await (await contract.connect(signers.player).createGameAndDeploy()).wait();
+    const cells = [0, 7, 20];
+    await (await contract.connect(signers.player).fireSalvo(1, cells)).wait();
+    const state0 = await contract.getPublicState(1);
+    expect(Number(state0.phase)).to.eq(PHASE_PLAYER_RESOLVING);
+    const { hits } = await resolvePendingSalvo(contract, 1n);
+    expect(hits.length).to.eq(3);
+    const state = await contract.getPublicState(1);
+    expect(Number(state.phase)).to.eq(PHASE_BOT_TURN);
+    let expectedFired = 0n;
+    let expectedHit = 0n;
+    cells.forEach((c, j) => {
+      expectedFired |= 1n << BigInt(c);
+      if (hits[j]) expectedHit |= 1n << BigInt(c);
+    });
+    expect(state.playerFiredMask).to.eq(expectedFired);
+    expect(state.playerHitMask).to.eq(expectedHit);
+    expect(Number(state.playerHits)).to.eq(hits.filter(Boolean).length);
   });
 
   it("fleet validity by construction over several random fleets", async function () {
@@ -422,6 +486,119 @@ describe("ConfidentialBattleship v2", function () {
       await playBotMove(contract, 1n, signers.player);
     }
     expect(sawTargeted).to.eq(true, "bot never entered targeted mode in 12 rounds");
+  });
+
+  it("merged targeted round: resolveSalvo fires the bot in the same tx", async function () {
+    this.timeout(600000);
+    await contract.connect(signers.player).createGame();
+    await deployBothFleets(contract, 1n, signers.player);
+    // Play rounds until the bot has a hit with unfired neighbours: the next
+    // resolve must then fire the bot in the SAME tx (phase BOT_RESOLVING,
+    // bot salvo pending, targets readable) — no botFireSalvo call.
+    let sawMerged = false;
+    for (let round = 0; round < 12; round++) {
+      const state = await contract.getPublicState(1);
+      if (Number(state.status) === STATUS_FINISHED) break;
+      const cells = smartTargets(state.playerFiredMask, state.playerHitMask);
+      await (await contract.connect(signers.player).fireSalvo(1, cells)).wait();
+      const beforeBotFired = await contract.getPublicState(1);
+      await resolvePendingSalvo(contract, 1n);
+      const after = await contract.getPublicState(1);
+      if (Number(after.status) === STATUS_FINISHED) break;
+      const [targeted, targets] = await contract.getBotTargetHandles(1);
+      if (!targeted) {
+        // Hunt round: the bot has not fired yet — finish it the old way.
+        await playBotMove(contract, 1n, signers.player);
+        continue;
+      }
+      // Targeted: the bot must already have fired inside resolveSalvo.
+      expect(Number(after.phase)).to.eq(PHASE_BOT_RESOLVING, "targeted resolve must merge the bot fire");
+      // The bot's salvo is pending: its hit handles are readable...
+      const handles = await contract.getPendingSalvoHandles(1);
+      expect(handles.length).to.eq(3);
+      // ...and its targets are the deterministic neighbours from public state.
+      const neighbours: number[] = [];
+      const seen = new Set<number>();
+      for (let cell = 0; cell < 36; cell++) {
+        if ((after.botHitMask & (1n << BigInt(cell))) === 0n) continue;
+        const row = Math.floor(cell / 6);
+        const col = cell % 6;
+        const nb: number[] = [];
+        if (row > 0) nb.push(cell - 6);
+        if (row < 5) nb.push(cell + 6);
+        if (col > 0) nb.push(cell - 1);
+        if (col < 5) nb.push(cell + 1);
+        for (const n of nb) {
+          if ((after.botFiredMask & (1n << BigInt(n))) === 0n && !seen.has(n)) {
+            seen.add(n);
+            neighbours.push(n);
+          }
+        }
+      }
+      const t = [...targets].map(Number);
+      const n = Math.min(3, neighbours.length);
+      expect(t.slice(0, n)).to.deep.eq(neighbours.slice(0, n));
+      // A separate botFireSalvo must now revert: the bot already fired.
+      await expect(contract.botFireSalvo(1, t, [], "0x", "0x")).to.be.revertedWithCustomError(
+        contract,
+        "WrongPhase",
+      );
+      // Resolve the bot's salvo; the game returns to the player's turn and
+      // the bot fired exactly 3 new cells.
+      await resolvePendingSalvo(contract, 1n);
+      const done = await contract.getPublicState(1);
+      expect(Number(done.phase)).to.eq(PHASE_PLAYER_TURN);
+      const popcount = (m: bigint) => m.toString(2).replace(/0/g, "").length;
+      expect(popcount(done.botFiredMask) - popcount(beforeBotFired.botFiredMask)).to.eq(3);
+      sawMerged = true;
+      break;
+    }
+    expect(sawMerged).to.eq(true, "no targeted (merged) round in 12 rounds");
+  });
+
+  it("hunt round still goes through BOT_TURN and botFireSalvo", async function () {
+    await contract.connect(signers.player).createGame();
+    await deployBothFleets(contract, 1n, signers.player);
+    // Round 1: the bot has no hits yet, so it must be hunt mode.
+    const cells = smartTargets(0n, 0n);
+    await (await contract.connect(signers.player).fireSalvo(1, cells)).wait();
+    await resolvePendingSalvo(contract, 1n);
+    const state = await contract.getPublicState(1);
+    expect(Number(state.status)).to.eq(STATUS_ACTIVE);
+    expect(Number(state.phase)).to.eq(PHASE_BOT_TURN, "hunt round must stop at BOT_TURN");
+    const [targeted] = await contract.getBotTargetHandles(1);
+    expect(targeted).to.eq(false);
+    // The old path still works: botFireSalvo + resolve.
+    const botMove = await playBotMove(contract, 1n, signers.player);
+    expect(botMove.merged).to.eq(false);
+    expect(botMove.targeted).to.eq(false);
+    const done = await contract.getPublicState(1);
+    expect(Number(done.phase)).to.eq(PHASE_PLAYER_TURN);
+  });
+
+  it("full game completes with merged targeted rounds", async function () {
+    this.timeout(1200000);
+    // A game can in principle end before the bot ever scores a hit, so
+    // allow a second game — two straight games with no merged round is
+    // negligible, and each game must still finish cleanly.
+    let mergedRounds = 0;
+    for (let g = 1; g <= 2 && mergedRounds === 0; g++) {
+      await contract.connect(signers.player).createGame();
+      await deployBothFleets(contract, BigInt(g), signers.player);
+      let rounds = 0;
+      while (true) {
+        const state = await contract.getPublicState(g);
+        if (Number(state.status) === STATUS_FINISHED) break;
+        const { botMove } = await playSmartRound(contract, BigInt(g), signers.player);
+        rounds++;
+        if (botMove && botMove.merged) mergedRounds++;
+        if (rounds > 20) throw new Error("game did not finish within 20 rounds");
+      }
+      const finalState = await contract.getPublicState(g);
+      expect(Number(finalState.status)).to.eq(STATUS_FINISHED);
+      console.log(`        game ${g}: ${rounds} rounds, merged rounds so far: ${mergedRounds}`);
+    }
+    expect(mergedRounds).to.be.gte(1, "no merged targeted round in 2 full games");
   });
 
   it("lazy sunk: sunk mask stays 0 until checkSunk+resolveSunk, then sets + emits", async function () {
@@ -598,6 +775,10 @@ describe("ConfidentialBattleship v2", function () {
       return contract.resolveBotSalvo(1, dec.handles, dec.abiEncodedCleartexts, dec.decryptionProof);
     })());
     console.log(`        one full round (fire+resolve+botFire+resolveBot) wall-clock: ${Date.now() - t0}ms`);
+    // Single-transaction setup (v3): create + both fleets in one call.
+    await measure("createGameAndDeploy", contract.connect(signers.player).createGameAndDeploy());
+    const s2 = await contract.getPublicState(2);
+    expect(Number(s2.status)).to.eq(STATUS_ACTIVE);
   });
 
   it("times a full smart-targeting game (evidence for the ~2-3 min claim)", async function () {

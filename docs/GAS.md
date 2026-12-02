@@ -1,6 +1,34 @@
 # Gas / HCU measurements
 
-## v2 LIVE on Sepolia — measured 30 Nov 2026 (CURRENT)
+## v3 LIVE on Sepolia — measured 2 Dec 2026 (CURRENT)
+
+Full game 1 on `0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`
+(`scripts/smoke-sepolia-v3.ts`, log `deployments/smoke-v3.log.jsonl`).
+9 rounds, bot won 7–6, smart targeting. **11m17s wall-clock end-to-end**
+(first `createGameAndDeploy` tx to final reveal verification) — down from
+~18 min on v2. Setup is 1 tx; 5 rounds were merged (3 txs each), 4 were hunt
+(4 txs each); 34 txs total, 0 sunk-check txs. Live HCU matches mock exactly
+on every FHE call.
+
+| Function | Gas (live Sepolia) | HCU (live) | HCU (mock) | Notes |
+|---|---|---|---|---|
+| `createGameAndDeploy` | 8,404,612 | 11,959,856 | 11,959,856 | Create + both fleets in ONE tx. Live gas ~2.8× mock (cold storage); HCU exact |
+| `fireSalvo` | 3,519,975–4,299,327 | 3,579,480 | 3,579,480 | 9 salvos; first was 4,299,327 (cold storage) |
+| `resolveSalvo` | 987,723–4,125,365 | 0–3,579,480 | 0–3,579,480 | 3,579,480 in merged targeted mode (bot's fire inside); 1,809,096 in hunt mode |
+| `botFireSalvo` | 3,964,420–3,968,444 | 3,579,480 | 3,579,480 | Hunt mode only (4 rounds) |
+| `resolveBotSalvo` | 412,756–434,858 | 0 | 0 | |
+| `revealBoards` | 3,271,335 | 0 | 0 | Same as v2 live |
+| `confirmReveal` | 646,319 | 0 | 0 | Same as v2 live |
+| Deploy (contract creation) | 26,523,780 | — | — | Block 12256281 |
+
+Whole game: **83,531,854 gas**, **0.0054817 ETH** by balance delta
+(deployer 0.050979540 → 0.045497836 ETH; gas price was higher than during
+the v2 game, which cost 0.00040273 ETH). Balance after the game:
+**0.045497836 ETH**. Two transient `execution reverted` failures
+mid-game (relayer lag / stale read) auto-recovered via the retry paths —
+the game finished cleanly.
+
+## v2 LIVE on Sepolia — measured 30 Nov 2026 (superseded by v3, 2 Dec 2026)
 
 Full game 1 on `0x1353584242De026069643e510C577C3f88A31BfC`
 (`scripts/smoke-sepolia-v2.ts`, log `deployments/smoke-v2.log.jsonl`).
@@ -45,9 +73,9 @@ and resumed from on-chain state — see `docs/BUILD_REPORT.md`).
 | Placement (`createGame` + 2× `deployFleet`) | ~24s (12.8s + 12.3s + 11.6s per tx), 0 decrypts |
 | Player salvo (fire + resolve incl. decrypt) | ~28s avg (17.9–35.1s) |
 | Bot move (fire + resolve incl. decrypt) | ~31s avg typical (17.7–36.6s; two early moves 55–66s incl. sunk checks + crash recovery) |
-| Lazy sunk check (check + resolve incl. decrypt) | ~15–48s per check (6 checks done) |
+| Lazy sunk check (check + resolve incl. decrypt) | ~15–48s per check (6 checks done, live game 30 Nov 2026 — rounds no longer run this; sunk is derived locally now) |
 | Reveal (`revealBoards` + decrypt + `confirmReveal`) | ~40s |
-| **Full game, lean (no sunk checks)** | **~12–13 min projected** from the measured per-move times |
+| **Full game, lean (no sunk checks — now the standard round)** | **~12–13 min projected** from the measured per-move times |
 | **Full game, as played (with sunk checks + 2 crash-resumes)** | **~18 min** |
 
 **The ~2–3 min target was NOT met, and the ~3.5–7 min projection was
@@ -80,7 +108,8 @@ inference (the smuggling game, a Season 5 entrant, measured its heaviest tx at
 | Function | Gas (mock) | HCU (mock) | Notes |
 |---|---|---|---|
 | `createGame` | 50,447 | 0 | No FHE ops. |
-| `deployFleet` (player) | 1,649,929 | 5,979,928 | Whole fleet (3 ships) in ONE tx. Heaviest call, ~30% of an inferred ~20M limit. |
+| `createGameAndDeploy` | 3,012,169 | 11,959,856 | Create + both fleets in ONE tx. 2× `deployFleet` HCU; ~60% of an inferred ~20M per-tx limit. Slightly cheaper in gas than the three separate calls (3,147,890). |
+| `deployFleet` (player) | 1,649,929 | 5,979,928 | Whole fleet (3 ships) in ONE tx. Heaviest single-fleet call, ~30% of an inferred ~20M limit. |
 | `deployFleet` (bot) | 1,430,202 | 5,979,928 | Same HCU; less gas (no `allow(player)` per cell). |
 | `fireSalvo` | 1,760,246 | 3,579,480 | 3 shots: 21 cell eq (each computed once, reused for hit + counters) + 9 selects + 3 sunk eq. |
 | `resolveSalvo` | ~419,000–439,000 | 1,809,096 | Hunt mode: includes the 3 bot hunt draws (`rand`+`rem`+public-decryptable). Targeted mode ≈ 0 HCU (no FHE ops in target prep). Rest is `checkSignatures` + plaintext state. |
@@ -109,9 +138,12 @@ decision plus a subtract.
   HCU depending on bot target mode) + `botFireSalvo` (~3.58M HCU) +
   `resolveBotSalvo` (0). Each tx is individually under the per-tx limit with
   margin; the cost is *time* (Sepolia block time + public-decrypt latency,
-  ~4–9s per decrypt), not HCU.
-- Optional: a lazy sunk check adds 2 txs + 1 decrypt (`checkSunk` +
-  `resolveSunk`, both 0 HCU) whenever the frontend wants a sunk announcement.
+  ~4–9s per decrypt), not HCU. Measured in the Playwright browser test
+  (2 Dec 2026): a sinking round is exactly these 4 txs.
+- No sunk-check txs during rounds any more (2 Dec 2026): the frontend
+  derives sunk locally from the public hit history, so a hitting round no
+  longer adds `checkSunk` + `resolveSunk` (2 txs + 1 decrypt, ~15–48s each
+  on the live game). The contract functions stay for a manual re-check.
 
 ### Mock timing (measured 30 Nov 2026)
 
@@ -130,7 +162,11 @@ public state only) in the timing test (`test/ConfidentialBattleship.ts`,
 Per-phase (typical): player salvo (fire + resolve incl. public decrypt)
 ~75–165ms/round (avg ~100ms); bot move (botFire + resolve incl. decrypt)
 ~80–170ms/round, with occasional ~350–420ms rounds (mock decrypt variance).
-Placement: ~25–180ms per fleet (2 txs total, 0 decrypts).
+Setup: one `createGameAndDeploy` tx instead of three (`createGame` +
+2× `deployFleet`) — measured 3,012,169 gas / 11,959,856 HCU in mock (see
+table above). Live numbers for the combined tx will be measured when the
+v3 contract is deployed; the v2 live placement time (~24s for 3 txs)
+shrinks to a single tx inclusion.
 
 **Sepolia projection (honest, not a measurement):** a v2 round has the same
 shape as a v1 round (4 txs + 2 public decrypts), and v1's Sepolia smoke test
@@ -139,6 +175,8 @@ typically 6–10 rounds × ~30–40s + reveal (2 txs + 1 decrypt, ~20–30s) ≈
 **~3.5–7 min on Sepolia**, vs v1's ~11–14 min (placement ~2 min + 17+
 rounds). The "~2–3 min" target is best-case only (6-round game, fast
 inclusion/decrypts). Re-measure live on Sepolia before submitting.
+(v3 changes only the setup: one `createGameAndDeploy` tx instead of three,
+so placement is a single inclusion rather than ~15–30s of three.)
 
 ---
 

@@ -11,13 +11,13 @@ Built for the **Zama Developer Program Mainnet Season 5 — Special Bounty: Conf
 - **Bounty page:** https://www.zama.org/post/zama-developer-program-mainnet-season-5-confidential-gaming
 - **Submission form:** https://forms.zama.org/zama-developer-program-mainnet-season-5-confidential-gaming
 - **Demo:** not deployed yet — contract is live on Sepolia (below), frontend not built yet
-- **Contract (Sepolia, v2):** [`0x1353584242De026069643e510C577C3f88A31BfC`](https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC) — deployed 30 Nov 2026, block 12243283, deploy tx [`0xc1def29c09d493c76c1d6cd18e61d18ebb8b8b0dfff3c6e31411c588b040512b`](https://sepolia.etherscan.io/tx/0xc1def29c09d493c76c1d6cd18e61d18ebb8b8b0dfff3c6e31411c588b040512b). **Verified on Etherscan 30 Nov 2026** ([source code](https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC#code)). A full vs-Bot game was played live on it 30 Nov 2026 (player won 7–5, boards revealed + verified). Do NOT use the superseded v1 deployment (`0x18F13AEa969c0692d2200B12326a0dB40Af888e7`, 10×10, archived in `archive/v1/`)
+- **Contract (Sepolia, v3):** [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) — deployed 2 Dec 2026, block 12256281, deploy tx [`0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308`](https://sepolia.etherscan.io/tx/0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308). Source verification on Etherscan pending (needs an Etherscan API key). The superseded v2 deployment was [`0x1353584242De026069643e510C577C3f88A31BfC`](https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC) (30 Nov 2026, verified). Do NOT use the superseded v1 deployment (`0x18F13AEa969c0692d2200B12326a0dB40Af888e7`, 10×10, archived in `archive/v1/`)
 - **Video:** Jake to record (3-minute real-person pitch; AI video/voice will not be considered)
 
 ## How to play
 
 1. Open the demo, connect a Sepolia wallet.
-2. **Auto Deploy** — the contract places both fleets at random (see Fairness below). There is no hand placement in this version. Placement is two transactions, no waiting on decryptions.
+2. **Auto Deploy** — the contract places both fleets at random (see Fairness below). There is no hand placement in this version. Setup is a single transaction (`createGameAndDeploy`: create + both fleets), no waiting on decryptions. Your own ships stay hidden until you tap **Show my ships** — one signature, only when you ask for it.
 3. **Start** — the game begins. You shoot first.
 4. Tap three squares on the enemy sea (A–F, 1–6) per turn — a **salvo**. The contract checks the shots against the encrypted board and returns three bits: **hit** or **miss** for each. Nothing else.
 5. The bot shoots back (three squares). First to 7 hits wins — that's the whole enemy fleet.
@@ -37,7 +37,7 @@ The board is the secret. Everything else is just enough public information to pl
 | Bot ship positions | Encrypted | Nobody — not you, not the bot operator, not a spectator — during play. |
 | Each salvo | 3 public coordinates (e.g. B3, D1, F6) | Everyone. Coordinates are not secrets. |
 | Salvo result | **3 publicly decrypted bits: hit (1) or miss (0) each** | Everyone. This is the *only* thing that ever leaves the board during a turn. |
-| Sunk ships | Encrypted until someone asks (`checkSunk`/`resolveSunk`) | Everyone, after an explicit check. Sunk is cosmetic — the win is by hit count. |
+| Sunk ships | Derivable by anyone from the public hit history (zones are public row bands, so hits-in-a-zone == that ship's length means sunk) — or encrypted until someone asks (`checkSunk`/`resolveSunk`) | Everyone. Sunk is cosmetic — the win is by hit count. |
 | Hit counts, turn, sunk ship type | Public | Everyone. Needed to play and to show progress. |
 | Ship zones | Public by design | Everyone. Ship0 lives in rows 0–1, ship1 in rows 2–3, ship2 in rows 4–5 — exact cells stay encrypted (see Fairness). |
 | Final boards | Publicly decrypted **only after the game is finished** | Everyone, for demo replay. `revealBoards()` reverts mid-game. |
@@ -55,13 +55,13 @@ A ZK / commit-reveal Battleship has to open the board at the end to prove the re
 
 ## How fairness works
 
-- **Random fleet placement via onchain encrypted randomness.** Auto Deploy uses `FHE.rand` (`randEuint16` + `rem`) to pick ship positions onchain. No wallet, server, or player supplies the randomness, so nobody can rig or predict a placement. Placement is one transaction per fleet — the whole fleet at once, by zone construction (see below).
+- **Random fleet placement via onchain encrypted randomness.** Auto Deploy uses `FHE.rand` (`randEuint16` + `rem`) to pick ship positions onchain. No wallet, server, or player supplies the randomness, so nobody can rig or predict a placement. Setup is one transaction for the whole game — `createGameAndDeploy` (create + both fleets at once, by zone construction, see below). The old `createGame` + `deployFleet` per side still exist as wrappers.
 - **Zone placement, honestly disclosed.** Each ship is confined to a 2-row zone (ship0 rows 0–1, ship1 rows 2–3, ship2 rows 4–5) so that ships cannot overlap or leave the board *by construction* — no overlap check, no validity decryption. The tradeoff is that zone membership is public: everyone knows ship0 is horizontal somewhere in rows 0–1 (a length-3 ship cannot fit vertically in a 2-row zone) and the length-2 ships are horizontal or vertical inside their zones. The exact cells are still encrypted, and both fleets use the same zones, so neither side has an advantage. This is what makes placement instant: v1 hid the zone but paid ~10–20 placement transactions + decryptions per game (~2 min on Sepolia).
 - **Placement draws are unbiased.** Each ship's draw is `rem(randEuint16, total)` with total 8 (len 3) or 16 (len 2) — powers of two that divide 65536 exactly, so every placement is exactly equally likely. (v1's rem mapping had bias ≤0.25%.) The bot's hunt draw (`rem 36`) has a tiny documented bias of +0.055% on the first 16 cells.
 - **Bot shots use the same onchain randomness.** The bot does not run on a server picking squares in secret. In targeted mode it shoots plaintext neighbours of its unresolved hits (no secret involved, no decryption needed); in hunt mode its targets come from onchain `FHE.rand` draws. Its moves are verifiable on Sepolia like any other transaction.
 - **No player-supplied randomness.** Neither player submits a seed, salt, or "random" number the other has to trust.
 - **No hidden advantage for either side.** Both fleets use the same placement code, the same fleet, the same board, the same shot rules. Turn order is fixed and public (player first).
-- **Verifiable.** Every salvo, hit/miss bit, hit count, and sunk-ship announcement is a Sepolia transaction / event anyone can read. A judge can replay a full game from the chain without trusting the frontend.
+- **Verifiable.** Every salvo, hit/miss bit, and hit count is a Sepolia transaction anyone can read. A sunk-ship announcement follows from the public hit history (zones are public row bands), and `checkSunk`/`resolveSunk` still emits a `ShipSunk` event for anyone who wants it onchain. A judge can replay a full game from the chain without trusting the frontend.
 
 ## Architecture
 
@@ -102,7 +102,7 @@ A ZK / commit-reveal Battleship has to open the board at the end to prove the re
 └─────────────────────────────┘
 ```
 
-Contract: `contracts/ConfidentialBattleship.sol`. Key functions: `createGame`, `deployFleet`, `fireSalvo`, `resolveSalvo`, `botFireSalvo`, `resolveBotSalvo`, `botPickTargets`, `checkSunk`, `resolveSunk`, `revealBoards`, `confirmReveal`, `abandonGame`, `getOwnCells`, `getPublicState`.
+Contract: `contracts/ConfidentialBattleship.sol`. Key functions: `createGameAndDeploy`, `createGame`, `deployFleet`, `fireSalvo`, `resolveSalvo`, `botFireSalvo`, `resolveBotSalvo`, `botPickTargets`, `checkSunk`, `resolveSunk`, `revealBoards`, `confirmReveal`, `abandonGame`, `getOwnCells`, `getPublicState`.
 
 ### The look
 
@@ -162,7 +162,7 @@ Mock full game with smart targeting: **1.3–2.5s wall-clock** (6–10 rounds; ~
 **Live on Sepolia (game 1, 9 rounds, player won 7–5):** placement ~24s
 (0 decrypts); player salvo ~28s avg, bot move ~31s avg; public decrypts avg
 5.1s (max 19.5s, relayer lag on the first call). **Full game ~18 min
-wall-clock as played** (~12–13 min lean, without the optional sunk checks) —
+wall-clock as played** (~12–13 min lean — rounds no longer run the sunk checks) —
 Sepolia tx inclusion (6–45s per tx) dominates, so the ~2–3 min target was
 not met live. Live HCU matches mock exactly (`deployFleet` 5,979,928,
 `fireSalvo`/`botFireSalvo` 3,579,480). Whole game cost 0.00040273 ETH. Full
@@ -170,6 +170,14 @@ numbers, including the two public-RPC crashes the game survived via resume,
 in `docs/GAS.md` and `docs/BUILD_REPORT.md`.
 
 ## Deploy to Sepolia
+
+**Done for v3 (2 Dec 2026):** deployed at
+[`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4)
+(block 12256281, deploy tx `0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308`).
+Record: `deployments/sepolia-v3.json`. Full vs-Bot game smoke test live:
+see `docs/BUILD_REPORT.md`. Source verification on Etherscan pending —
+it needs an Etherscan API key
+(`npx hardhat verify --network sepolia 0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`).
 
 **Done for v2 (30 Nov 2026):** deployed at
 [`0x1353584242De026069643e510C577C3f88A31BfC`](https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC)
@@ -196,10 +204,10 @@ Season 5 criteria (from the official bounty page): gameplay/UX, confidentiality 
 
 | Criterion | How this entry answers it |
 |---|---|
-| **Gameplay / UX** | A real game people know — Battleship, now fast: 6×6, three ships, three shots per turn, a full game in 6–10 rounds. Vs Bot mode so a judge plays a full game solo in minutes. One-tap Auto Deploy (2 txs, no decrypt wait), one-tap salvos. Pirate "Battle At Sea" art direction, not a grey grid. |
-| **Confidentiality design** | The three-bit rule per turn: only hit/miss bits ever leave the board during play; positions are never decrypted while the game is live. Sunk-ship *type* is public (and only when asked), sunk-ship *position* is not. No commit-reveal, no mid-game reveal, no admin peek. Zone membership is public by design and disclosed, exact cells are not. |
+| **Gameplay / UX** | A real game people know — Battleship, now fast: 6×6, three ships, three shots per turn, a full game in 6–10 rounds. Vs Bot mode so a judge plays a full game solo in minutes. One-tap Auto Deploy (1 tx, no decrypt wait), one-tap salvos. Pirate "Battle At Sea" art direction, not a grey grid. |
+| **Confidentiality design** | The three-bit rule per turn: only hit/miss bits ever leave the board during play; positions are never decrypted while the game is live. Sunk-ship *type* is public (derivable from the public hit history; the onchain check is only a manual re-check), sunk-ship *position* is not. No commit-reveal, no mid-game reveal, no admin peek. Zone membership is public by design and disclosed, exact cells are not. |
 | **Fairness** | Fleet placement and bot shots both use onchain `FHE.rand` — no player or server supplies randomness. Same fleet, same rules, both sides. Placement draws are unbiased (power-of-two totals); the only bias anywhere is the bot hunt draw (+0.055%), documented. Every salvo and result is a verifiable Sepolia transaction. |
-| **Functionality** | Full game loop tested end-to-end locally: create → deploy fleets (1 tx each, 0 decrypts) → salvos → hit/miss → lazy sunk → win at 7 hits → reveal. **And live on Sepolia 30 Nov 2026: full 9-round game, player won 7–5, reveal verified against the user-decrypted board.** |
+| **Functionality** | Full game loop tested end-to-end locally: create → deploy fleets (1 tx each, 0 decrypts) → salvos → hit/miss → sunk derived locally from hits → win at 7 hits → reveal. **And live on Sepolia 30 Nov 2026: full 9-round game, player won 7–5, reveal verified against the user-decrypted board.** |
 | **Demo quality** | Live Sepolia contract + a sub-3-minute real-person video showing a full demo flow: Auto Deploy → Start → salvos → sunk ship → win → reveal. Frontend not built yet; video not recorded yet (Jake). Note for the video: a full live game takes ~12–18 min on Sepolia, so time-lapse the middle rounds. |
 | **Code quality** | Clean, commented contract; 13 passing tests; measured gas/HCU in `docs/GAS.md`; versions pinned to the official template; no hardcoded secrets. |
 
