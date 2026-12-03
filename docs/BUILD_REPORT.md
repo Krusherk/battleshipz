@@ -1,9 +1,86 @@
 # Build report — Confidential Battleship contract
 
-**Date:** 30 Nov 2026
-**Scope:** contract only. No frontend, no Sepolia deploy, no submission, no video/voice, no X post.
+**Date:** 3 Dec 2026 (v4)
+**Scope:** contract + frontend + Sepolia deploy. No submission, no video/voice, no X post.
 
-## v2 FAST (CURRENT — built 30 Nov 2026, supersedes v1)
+## v4 STAKE (CURRENT — built + deployed 3 Dec 2026, supersedes v3)
+
+### Locked decisions (Jake, 3 Dec 2026)
+
+The stake is the point of the game: with a stake on the line, public fleets
+would let you snipe every ship and always win, so the confidentiality is
+load-bearing. Live stake is a fixed 0.001 ETH per game; demo stakes virtual
+ZAMA (100 to start, 10 per battle, win pays 20 back).
+
+### v4 Sepolia deploy + live smoke test (3 Dec 2026)
+
+**Deployment** (`deployments/sepolia-v4.json`, `scripts/deploy-v4.ts`):
+
+| Field | Value |
+|---|---|
+| Contract | `0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840` |
+| Etherscan | https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840 |
+| Deploy tx | `0x83343f81d3809da446335c3ed868a959ce0dfb1f12e9ee99e01b8666c89da066` |
+| Block | 12263009 |
+| Deploy gas | 28,359,810 |
+| Deployer | `0x133aa08b90246344227cF0ba546beb471A406A8e` (balance 0.045497836 ETH before) |
+| Pool seed | 0.02 ETH (`fundPool`, tx `0x25ab2012e0ff0fd132243f0b1690114e600cb297d0ac593d5fa00a11f030b62b`) |
+| Verification | **VERIFIED 3 Dec 2026** — `npx hardhat verify --network sepolia` succeeded (first attempts failed: Etherscan had not indexed the deployment yet). Source: https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840#code |
+
+**What changed in v4 (contract):** `createGameAndDeploy` is payable with the
+fixed 0.001 ETH stake (`STAKE_AMOUNT`, `IncorrectStake` unless exact);
+the stake is escrowed and `stakePlaced` is set. On finish, `_settleStake`
+runs: player win pays 0.002 ETH (stake + 0.001 reward from the house pool),
+bot win forfeits the 0.001 to the pool, and the reward is capped at the pool
+balance so an empty pool still pays the stake back. `fundPool()` is
+deployer-only. `abandonGame` forfeits the stake to the pool. The game is
+marked FINISHED and `stakeSettled` is set before any payout
+(checks-effects-interactions), so a stake pays out at most once; there is
+no withdraw function and no drain path. Events: `StakePlaced`, `Payout`,
+`StakeForfeited`, `PoolFunded`. New views: `housePool()`, `getStakeState()`,
+`STAKE_AMOUNT` / `REWARD_AMOUNT` / `WIN_PAYOUT`. Legacy `createGame()` games
+carry no stake. Mock `createGameAndDeploy` gas: 3,014,313 (HCU 11,959,856 —
+same as v3).
+
+**What changed in v4 (frontend):** setup sends 0.001 ETH value in the one
+setup tx; the HUD shows the stake and the house pool; the win/lose screen
+shows the payout (read from the `Payout` event). Demo mode stakes virtual
+ZAMA (100 start, 10 per battle, win 20 back, `localStorage`, top-up to 100
+at 0). Optimistic UI: hits paint when the hit bits decrypt, before the
+resolve tx confirms; a failed salvo re-reads chain state so a wrong board
+cannot stick. Decrypt backoff tightened (3s/6s/9s, 12s cap); polling 750ms;
+bot replay 200ms/shot + 400ms hold; demo pacing sleeps cut to 100–200ms.
+
+**Tests: 24 passing, 0 failing** (mock mode, 3 Dec 2026, ~26s): the 18 v3
+tests plus 6 stake tests — setup escrows 0.001 / wrong value reverts;
+`fundPool` deployer-only + pool tracking; player win pays 0.002;
+bot win forfeits to the pool; abandon forfeits; empty pool pays the stake
+back only.
+
+**Live full game** (`scripts/smoke-sepolia-v4.ts`, log
+`deployments/smoke-v4.log.jsonl`) — game 1 on the v4 contract, deployer as
+player, smart targeting. **PASSED 3 Dec 2026: bot won 7–5 in 6 rounds.**
+Setup → finish **~7m00s** wall clock; setup → reveal verified **~8m05s**
+of active game time (v3: 11m17s over 9 rounds). Per-round ~70s (v3: ~75s)
+— the live floor is Sepolia block time + decrypt latency, which did not
+change; v4's wins are responsiveness (optimistic paint, tighter backoff,
+750ms polling, snappier replay), not total time. 23 txs total incl.
+retries after 2 transient failures (a reverted `resolveSalvo` and a
+bot-hunt redraw miss — both recovered by the script's retry paths).
+Game cost: 63,336,378 gas, ~0.0095 ETH gas + the 0.001 stake forfeited
+(bot won). Stake settlement: exactly one `StakeForfeited` event, 0.001 ETH;
+`stakeSettled=true`; pool now **0.021 ETH** onchain. (The player-win path
+— exactly one `Payout` of 0.002 ETH — is covered by the 24 unit tests; it
+did not trigger live because the bot won.) Reveal: player cells
+[1,2,3,20,21,27,33], bot cells [3,4,5,14,15,32,33]; own-board decrypt
+matched; sunk counts matched (bot 3, player 7); all 7 hits verified.
+Public decrypts: 19 calls, avg 4.9s, max 9.5s. Balances after: deployer
+**0.014723895862666172 ETH** (down from 0.0252); contract/pool **0.021 ETH**;
+Jake's wallet untouched at ~0.0377 ETH. Note: the deployer can no longer
+afford another 0.02 ETH pool seed — a future redeploy would need Jake to
+top it up, or a smaller seed.
+
+## v2 FAST (built 30 Nov 2026, supersedes v1)
 
 ### Locked decisions (Jake, 30 Nov 2026)
 

@@ -43,6 +43,9 @@ export default function HomeScreen({ onStart, onHelp }: HomeScreenProps) {
       <p className="home-tagline">
         Fleets encrypted on Zama — no one sees your ships until the battle is over.
       </p>
+      <p className="home-tagline">
+        Stake ZAMA. Win the battle. Nobody can peek at your fleet.
+      </p>
     </section>
   );
 }

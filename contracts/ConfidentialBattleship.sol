@@ -4,19 +4,36 @@ pragma solidity ^0.8.27;
 import {FHE, ebool, euint8, euint16} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaEthereumConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
-/// @title ConfidentialBattleship — v2 FAST
+/// @title ConfidentialBattleship — v4 STAKE
 /// @notice 6x6 Battleship vs a bot, on Zama FHEVM (Sepolia).
 ///         Ship positions are encrypted (sparse euint8 cell indices, 7 per fleet).
 ///         A salvo only ever decrypts THREE hit bits. Positions are never
 ///         decrypted during play.
 /// @dev Zama Developer Program Mainnet Season 5 — Confidential Gaming.
-///      v2 (30 Nov 2026) supersedes v1 (10x10, 17 cells, deployed Sepolia
-///      0x18F13AEa969c0692d2200B12326a0dB40Af888e7 — see archive/v1/).
+///      v4 (3 Dec 2026) adds the STAKE (see below). v3 (2 Dec 2026)
+///      supersedes v2; v2 (30 Nov 2026) supersedes v1 (10x10, 17 cells,
+///      deployed Sepolia 0x18F13AEa969c0692d2200B12326a0dB40Af888e7 —
+///      see archive/v1/).
 ///      v1 was slow: placement ~2 min (one ship per tx + a decrypt each),
 ///      a round ~30-40 s, and it kept failing on bot placement / phase
 ///      errors. v2 is a ground-up rewrite for speed; the interface keeps
 ///      the same contract/file name so the deploy script and frontend keep
 ///      working, but function names changed (salvo-based).
+///
+///      v4 STAKE (3 Dec 2026) — the stake is the point of the game.
+///      createGameAndDeploy is payable with a fixed 0.001 ETH stake.
+///      The stake is escrowed in the contract. Win and the player is
+///      paid 0.002 ETH (stake back + 0.001 reward from the house pool);
+///      lose and the 0.001 goes to the pool; abandon and the stake is
+///      forfeited to the pool. The pool is seeded by the deployer via
+///      fundPool(). If the pool cannot cover the 0.001 reward, the
+///      player is paid the stake back at minimum. The game is marked
+///      FINISHED and the stake settled before any payout (checks-
+///      effects-interactions), and a stake pays out at most once.
+///      Why the stake matters: with money on the line, public fleets
+///      would let either side snipe every ship and always win — the
+///      game only works because the fleets are encrypted. That is the
+///      confidentiality doing the work, not decoration.
 ///
 ///      LOCKED v2 DESIGN (30 Nov 2026):
 ///        - Board 6x6, 36 cells (cell = row*6+col, row/col 0-5).
@@ -91,6 +108,14 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     uint8 public constant SALVO_SIZE = 3;
     uint64 public constant GAME_EXPIRY = 24 hours;
 
+    // Stake (v4): fixed 0.001 ETH per game. Win = stake back + 0.001
+    // reward from the house pool (0.002 total). Lose/abandon = the
+    // stake goes to the pool. If the pool is short, the reward is
+    // capped at what the pool holds — the stake is always paid back.
+    uint256 public constant STAKE_AMOUNT = 0.001 ether;
+    uint256 public constant REWARD_AMOUNT = 0.001 ether;
+    uint256 public constant WIN_PAYOUT = 0.002 ether;
+
     // Ship lengths in fleet order: 3, 2, 2.
     uint8 private constant SHIP0_LEN = 3;
     uint8 private constant SHIP1_LEN = 2;
@@ -137,6 +162,10 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     error HandlesMismatch();
     error TargetNotInPreview();
     error FleetAlreadyDeployed();
+    error IncorrectStake();
+    error NotOwner();
+    error ZeroAmount();
+    error PayoutFailed();
 
     // ------------------------------------------------------------------------
     // Events
@@ -151,6 +180,10 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     event BoardsRevealRequested(uint256 indexed gameId);
     event BoardsRevealed(uint256 indexed gameId);
     event GameAbandoned(uint256 indexed gameId);
+    event StakePlaced(uint256 indexed gameId, address indexed player, uint256 amount);
+    event Payout(uint256 indexed gameId, address indexed player, uint256 payout, uint256 reward);
+    event StakeForfeited(uint256 indexed gameId, address indexed player, uint256 amount);
+    event PoolFunded(address indexed funder, uint256 amount, uint256 poolBalance);
 
     // ------------------------------------------------------------------------
     // Storage
@@ -178,6 +211,10 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
         uint8 status;
         uint8 phase;
         uint64 createdAt;
+        // v4 stake: placed = the 0.001 ETH was escrowed at setup;
+        // settled = the stake has paid out or been forfeited (at most once).
+        bool stakePlaced;
+        bool stakeSettled;
         Fleet playerFleet;
         Fleet botFleet;
         PendingSalvo pendingSalvo;
@@ -211,6 +248,13 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
 
     uint256 private _nextGameId = 1;
     mapping(uint256 => Game) private _games;
+
+    address public owner; // deployer; only the owner may fund the house pool
+    uint256 public housePool; // ETH held for win rewards, seeded via fundPool()
+
+    constructor() {
+        owner = msg.sender;
+    }
 
     // ------------------------------------------------------------------------
     // Views
@@ -341,10 +385,33 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     ///         once both fleets commit) and ends with status ACTIVE.
     /// @dev Internal calls preserve msg.sender, so the NotPlayer check in
     ///      _deployFleet still sees the original caller.
-    function createGameAndDeploy() external returns (uint256 gameId) {
+    ///      v4: payable with the fixed 0.001 ETH stake (STAKE_AMOUNT).
+    ///      The stake is escrowed in the contract; see _settleStake for
+    ///      what happens to it. Games made via the legacy createGame()
+    ///      path carry no stake (stakePlaced stays false) and settle
+    ///      nothing — the stake only exists on this one-tx path.
+    function createGameAndDeploy() external payable returns (uint256 gameId) {
+        if (msg.value != STAKE_AMOUNT) revert IncorrectStake();
         gameId = _createGame();
+        Game storage g = _games[gameId];
+        g.stakePlaced = true;
+        emit StakePlaced(gameId, msg.sender, msg.value);
         _deployFleet(gameId, false);
         _deployFleet(gameId, true);
+    }
+
+    /// @notice Seed the house pool (win rewards). Deployer only.
+    function fundPool() external payable {
+        if (msg.sender != owner) revert NotOwner();
+        if (msg.value == 0) revert ZeroAmount();
+        housePool += msg.value;
+        emit PoolFunded(msg.sender, msg.value, housePool);
+    }
+
+    /// @notice Stake state of a game: (placed, settled).
+    function getStakeState(uint256 gameId) external view returns (bool stakePlaced, bool stakeSettled) {
+        Game storage g = _games[gameId];
+        return (g.stakePlaced, g.stakeSettled);
     }
 
     function _createGame() internal returns (uint256 gameId) {
@@ -711,9 +778,32 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
             g.status = STATUS_FINISHED;
             g.winnerIsBot = isBot;
             emit GameFinished(gameId, isBot);
+            _settleStake(g, gameId);
         } else {
             g.phase = isBot ? PHASE_PLAYER_TURN : PHASE_BOT_TURN;
         }
+    }
+
+    /// @notice Settle the stake when a game ends. Checks-effects-interactions:
+    ///         the game is already FINISHED and stakeSettled is set BEFORE
+    ///         any ETH moves, so a stake can only ever pay out once and a
+    ///         reentrant call cannot re-settle it. If the pool cannot cover
+    ///         the full 0.001 reward, the reward is capped at the pool
+    ///         balance and the player still gets the stake back.
+    function _settleStake(Game storage g, uint256 gameId) internal {
+        if (!g.stakePlaced || g.stakeSettled) return;
+        g.stakeSettled = true;
+        if (g.winnerIsBot) {
+            housePool += STAKE_AMOUNT;
+            emit StakeForfeited(gameId, g.player, STAKE_AMOUNT);
+            return;
+        }
+        uint256 reward = REWARD_AMOUNT <= housePool ? REWARD_AMOUNT : housePool;
+        uint256 payout = STAKE_AMOUNT + reward;
+        housePool -= reward;
+        emit Payout(gameId, g.player, payout, reward);
+        (bool ok, ) = payable(g.player).call{value: payout}("");
+        if (!ok) revert PayoutFailed();
     }
 
     /// @notice Prepare the bot's next 3 targets from PUBLIC state only.
@@ -928,12 +1018,18 @@ contract ConfidentialBattleship is ZamaEthereumConfig {
     // ------------------------------------------------------------------------
     /// @notice Abandon a game. The player may do so any time before it finishes;
     ///         anyone may do so after 24h, so stale games never block anything.
+    ///         v4: abandoning forfeits the stake to the house pool.
     function abandonGame(uint256 gameId) external {
         Game storage g = _games[gameId];
         if (g.status == STATUS_FINISHED || g.status == STATUS_ABANDONED) revert NotActive();
         if (msg.sender != g.player && block.timestamp < g.createdAt + GAME_EXPIRY) revert NotPlayer();
         g.status = STATUS_ABANDONED;
         emit GameAbandoned(gameId);
+        if (g.stakePlaced && !g.stakeSettled) {
+            g.stakeSettled = true;
+            housePool += STAKE_AMOUNT;
+            emit StakeForfeited(gameId, g.player, STAKE_AMOUNT);
+        }
     }
 
     // ------------------------------------------------------------------------

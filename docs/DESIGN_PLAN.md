@@ -1,16 +1,79 @@
 # Confidential Battleship — Contract & Onchain Design Plan
 
-**Status: v2 LOCKED + BUILT (contract only). No frontend, no Sepolia deploy, no submission yet.**
-**Date:** 30 Nov 2026 (v2 locked + built; v1 locked/built earlier the same day, now superseded — see §13)
+**Status: v4 STAKE — DEPLOYED on Sepolia 3 Dec 2026 (contract 0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840, pool seeded 0.02 ETH). Frontend live at https://battleshipz.vercel.app. No submission yet.**
+**Date:** 3 Dec 2026 (v4 built + deployed; v3 2 Dec 2026, v2 30 Nov 2026, v1 30 Nov 2026 — all superseded, see below)
 **Bounty:** Zama Developer Program Mainnet Season 5 — Confidential Gaming. Deadline 14 Dec 2026, 23:59 AOE. Prize 5,000 cUSDT (1st 2,500 / 2nd 1,500 / 3rd 1,000).
 **Source research:** `~/workspace/research_notes/zama-confidential-games-past-20261130-1008/report.md`
-**Contract:** `contracts/ConfidentialBattleship.sol` — v2, 13/13 Hardhat tests pass locally (mock mode).
+**Contract:** `contracts/ConfidentialBattleship.sol` — v4, 24/24 Hardhat tests pass locally (mock mode).
 **Build report:** `docs/BUILD_REPORT.md` — versions, test results, measured gas/HCU, limitations, next steps.
 **Gas/HCU:** `docs/GAS.md`
 
 ---
 
-## v2 (FAST) — locked design, 30 Nov 2026 (CURRENT)
+## v4 (STAKE) — locked design, 3 Dec 2026 (CURRENT)
+
+v4 supersedes v3 (2 Dec 2026, single-tx setup + merged targeted bot move +
+local sunk). Game rules are UNCHANGED: 6×6, 3 ships (3,2,2 = 7 hits to win),
+zone placement, salvo of 3, vs Bot only, reveal after game over. v4 adds the
+stake and the speed work below; nothing else moves.
+
+### The stake — the point of the game
+
+- **Fixed stake 0.001 ETH per game** (`STAKE_AMOUNT`). `createGameAndDeploy`
+  is payable and reverts (`IncorrectStake`) unless `msg.value` is exactly
+  0.001 ETH. The stake is escrowed in the contract at setup; the game
+  records `stakePlaced`. Games made via the legacy `createGame()` path carry
+  no stake and settle nothing.
+- **Win: the player is paid 0.002 ETH** (`WIN_PAYOUT` = stake back + 0.001
+  reward from the house pool). **Lose: the 0.001 stake goes to the pool.
+  Abandon: the stake is forfeited to the pool.** `fundPool()` (deployer
+  only) seeds the pool; v4 launched with 0.02 ETH in it.
+- **Empty pool: the player still gets the stake back.** The reward is
+  capped at the pool balance (`min(0.001, housePool)`), so the payout is
+  stake + whatever reward the pool can cover — never less than the stake.
+- **Safety.** Checks-effects-interactions: the game is marked FINISHED and
+  `stakeSettled` is set BEFORE any ETH moves, so a stake pays out at most
+  once and a reentrant call cannot re-settle it. The payout goes to the
+  player address on the game record only. There is no withdraw function
+  and no drain path: pool ETH only ever leaves via a win payout, capped at
+  the 0.001 reward per game. Events: `StakePlaced`, `Payout`,
+  `StakeForfeited`, `PoolFunded`.
+- **Why the stake matters.** With money on the line, public fleets would
+  let either side snipe every ship and always win — the game only works
+  because the fleets are encrypted. The stake is what makes the
+  confidentiality load-bearing instead of decoration. That is the pitch.
+- **Demo: virtual ZAMA.** No wallet, no chain: the demo starts with 100
+  ZAMA, stakes 10 per battle, win pays 20 back, loss loses the 10. The
+  balance lives in `localStorage`; at 0 it tops back up to 100 with a
+  note. The title screen says it plainly: "Stake ZAMA. Win the battle.
+  Nobody can peek at your fleet."
+
+### Speed (v4) — every real speedup, no faked number
+
+- **Optimistic UI.** The player's hit/miss paints on the board the moment
+  the 3 hit bits are publicly decrypted, before the resolve tx confirms;
+  same for the bot's salvo. The next chain read overwrites the view with
+  the truth, and a failed salvo re-reads state before giving up, so a
+  failed optimistic update can never stick.
+- **Tighter decrypt backoff.** `publicDecryptWithRetry` now waits
+  3s/6s/9s then 12s cap (was 5s/10s/15s…). The relayer lag is usually
+  5–20s, so the old steps wasted most of a round waiting between attempts
+  that would already have succeeded.
+- **Polling 750ms** (was 1000ms) in `waitForState`. The smoke script polls
+  every 1s (was 3s) and uses the same tighter decrypt backoff.
+- **Bot replay 200ms per shot + 400ms hold** (was 800ms + 1000ms) in live
+  and demo; demo setup/fire/reveal sleeps cut to 100–200ms (were
+  400–1200ms). Still shot by shot and visible, just snappier.
+- **Honest floor.** A live Sepolia game is still bounded by block time
+  (~12s) and decrypt latency (2 decrypts per round): v3 measured 11m17s
+  for a full game. v4 does not change the tx structure, so the live time
+  will be in the same range — faster to *see* (optimistic paint) and
+  faster between steps, not 100x faster. The number is measured in the
+  smoke test, not claimed.
+
+---
+
+## v2 (FAST) — locked design, 30 Nov 2026 (superseded by v3, 2 Dec 2026; v4, 3 Dec 2026)
 
 v2 supersedes v1 (10×10, 17 cells, Sepolia `0x18F13AEa969c0692d2200B12326a0dB40Af888e7`).
 v1's Sepolia smoke test was slow (decrypt ~7s avg, round ~30–40s, placement

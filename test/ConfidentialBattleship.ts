@@ -21,6 +21,9 @@ const SHIP_ZONE_ROWS: Array<[number, number]> = [
 ];
 
 const STATUS_PLACING = 1;
+const STAKE = ethers.parseEther("0.001");
+const REWARD = ethers.parseEther("0.001");
+const PAYOUT = ethers.parseEther("0.002");
 const STATUS_ACTIVE = 2;
 const STATUS_FINISHED = 3;
 const STATUS_ABANDONED = 4;
@@ -236,7 +239,7 @@ function assertValidFleet(cells: number[]) {
   }
 }
 
-describe("ConfidentialBattleship v2", function () {
+describe("ConfidentialBattleship v4", function () {
   let signers: Signers;
   let contract: ConfidentialBattleship;
   let address: string;
@@ -280,11 +283,14 @@ describe("ConfidentialBattleship v2", function () {
 
   it("createGameAndDeploy: ONE tx creates a game with both fleets -> ACTIVE", async function () {
     // No publicDecrypt call anywhere in this test: setup needs none.
-    const tx = await contract.connect(signers.player).createGameAndDeploy();
+    const tx = await contract.connect(signers.player).createGameAndDeploy({ value: STAKE });
     await expect(tx)
       .to.emit(contract, "GameCreated")
       .withArgs(1, signers.player.address);
     await expect(tx).to.emit(contract, "FleetsDeployed").withArgs(1);
+    await expect(tx)
+      .to.emit(contract, "StakePlaced")
+      .withArgs(1, signers.player.address, STAKE);
     const state = await contract.getPublicState(1);
     expect(Number(state.status)).to.eq(STATUS_ACTIVE);
     expect(Number(state.phase)).to.eq(PHASE_PLAYER_TURN);
@@ -302,14 +308,14 @@ describe("ConfidentialBattleship v2", function () {
       "NotPlacing",
     );
     // The next game still gets the next id.
-    await (await contract.connect(signers.player).createGameAndDeploy()).wait();
+    await (await contract.connect(signers.player).createGameAndDeploy({ value: STAKE })).wait();
     const state2 = await contract.getPublicState(2);
     expect(Number(state2.status)).to.eq(STATUS_ACTIVE);
     expect(Number(await contract.nextGameId())).to.eq(3);
   });
 
   it("salvo plays from a game created via createGameAndDeploy", async function () {
-    await (await contract.connect(signers.player).createGameAndDeploy()).wait();
+    await (await contract.connect(signers.player).createGameAndDeploy({ value: STAKE })).wait();
     const cells = [0, 7, 20];
     await (await contract.connect(signers.player).fireSalvo(1, cells)).wait();
     const state0 = await contract.getPublicState(1);
@@ -775,8 +781,11 @@ describe("ConfidentialBattleship v2", function () {
       return contract.resolveBotSalvo(1, dec.handles, dec.abiEncodedCleartexts, dec.decryptionProof);
     })());
     console.log(`        one full round (fire+resolve+botFire+resolveBot) wall-clock: ${Date.now() - t0}ms`);
-    // Single-transaction setup (v3): create + both fleets in one call.
-    await measure("createGameAndDeploy", contract.connect(signers.player).createGameAndDeploy());
+    // Single-transaction setup (v3): create + both fleets in one call (v4: + 0.001 ETH stake).
+    await measure(
+      "createGameAndDeploy",
+      contract.connect(signers.player).createGameAndDeploy({ value: STAKE }),
+    );
     const s2 = await contract.getPublicState(2);
     expect(Number(s2.status)).to.eq(STATUS_ACTIVE);
   });
@@ -828,5 +837,170 @@ describe("ConfidentialBattleship v2", function () {
     console.log(`        FULL GAME: wall-clock total=${(totalMs / 1000).toFixed(1)}s`);
     expect(Number(finalState.status)).to.eq(STATUS_FINISHED);
     expect(Number(finalState.playerHits) === 7 || Number(finalState.botHits) === 7).to.eq(true);
+  });
+
+  // ------------------------------------------------------------------------
+  // v4 STAKE
+  // ------------------------------------------------------------------------
+  it("v4 stake: setup escrows 0.001 ETH; wrong value reverts", async function () {
+    await expect(contract.connect(signers.player).createGameAndDeploy()).to.be.revertedWithCustomError(
+      contract,
+      "IncorrectStake",
+    );
+    await expect(
+      contract.connect(signers.player).createGameAndDeploy({ value: ethers.parseEther("0.0005") }),
+    ).to.be.revertedWithCustomError(contract, "IncorrectStake");
+    await expect(
+      contract.connect(signers.player).createGameAndDeploy({ value: ethers.parseEther("0.002") }),
+    ).to.be.revertedWithCustomError(contract, "IncorrectStake");
+    const balBefore = await ethers.provider.getBalance(address);
+    const tx = await contract.connect(signers.player).createGameAndDeploy({ value: STAKE });
+    await expect(tx).to.emit(contract, "StakePlaced").withArgs(1, signers.player.address, STAKE);
+    await tx.wait();
+    const balAfter = await ethers.provider.getBalance(address);
+    expect(balAfter - balBefore).to.eq(STAKE);
+    const [placed, settled] = await contract.getStakeState(1);
+    expect(placed).to.eq(true);
+    expect(settled).to.eq(false);
+    // Legacy createGame path carries no stake.
+    await (await contract.connect(signers.player).createGame()).wait();
+    const [placed2, settled2] = await contract.getStakeState(2);
+    expect(placed2).to.eq(false);
+    expect(settled2).to.eq(false);
+  });
+
+  it("v4 stake: fundPool is deployer-only and tracks the pool", async function () {
+    await expect(
+      contract.connect(signers.stranger).fundPool({ value: ethers.parseEther("0.01") }),
+    ).to.be.revertedWithCustomError(contract, "NotOwner");
+    await expect(contract.connect(signers.deployer).fundPool({ value: 0 })).to.be.revertedWithCustomError(
+      contract,
+      "ZeroAmount",
+    );
+    const tx = await contract.connect(signers.deployer).fundPool({ value: ethers.parseEther("0.02") });
+    await expect(tx)
+      .to.emit(contract, "PoolFunded")
+      .withArgs(signers.deployer.address, ethers.parseEther("0.02"), ethers.parseEther("0.02"));
+    await tx.wait();
+    expect(await contract.housePool()).to.eq(ethers.parseEther("0.02"));
+    await (await contract.connect(signers.deployer).fundPool({ value: ethers.parseEther("0.01") })).wait();
+    expect(await contract.housePool()).to.eq(ethers.parseEther("0.03"));
+  });
+
+  it("v4 stake: player win pays 0.002 ETH (stake + 0.001 reward)", async function () {
+    this.timeout(1200000);
+    await (await contract.connect(signers.deployer).fundPool({ value: ethers.parseEther("0.02") })).wait();
+    let sawPlayerWin = false;
+    for (let g = 1; g <= 3 && !sawPlayerWin; g++) {
+      const gameId = BigInt(g);
+      const poolBefore = await contract.housePool();
+      const balBefore = await ethers.provider.getBalance(address);
+      await (await contract.connect(signers.player).createGameAndDeploy({ value: STAKE })).wait();
+      const { finalState } = await playFullSmartGame(contract, gameId, signers.player);
+      if (finalState.winnerIsBot) continue; // forfeit path; covered by the bot-win test
+      sawPlayerWin = true;
+      const payouts = await contract.queryFilter(contract.filters.Payout(gameId));
+      expect(payouts.length).to.eq(1, "exactly one Payout per game");
+      expect(payouts[0].args.payout).to.eq(PAYOUT);
+      expect(payouts[0].args.reward).to.eq(REWARD);
+      expect(await contract.housePool()).to.eq(poolBefore - REWARD);
+      // Balance: stake in (+0.001), payout out (-0.002) => net -0.001 vs before setup.
+      const balAfter = await ethers.provider.getBalance(address);
+      expect(balAfter).to.eq(balBefore - REWARD);
+      const [placed, settled] = await contract.getStakeState(gameId);
+      expect(placed).to.eq(true);
+      expect(settled).to.eq(true);
+    }
+    expect(sawPlayerWin).to.eq(true, "no player win in 3 smart games");
+  });
+
+  it("v4 stake: bot win forfeits the stake to the pool", async function () {
+    this.timeout(1200000);
+    await (await contract.connect(signers.deployer).fundPool({ value: ethers.parseEther("0.02") })).wait();
+    // Deliberately bad play: scan cells in order, no targeting, so the
+    // bot's targeted mode usually outpaces the player. Loop until the
+    // bot wins one game.
+    let sawBotWin = false;
+    for (let g = 1; g <= 4 && !sawBotWin; g++) {
+      const gameId = BigInt(g);
+      const poolBefore = await contract.housePool();
+      const balBefore = await ethers.provider.getBalance(address);
+      await (await contract.connect(signers.player).createGameAndDeploy({ value: STAKE })).wait();
+      let rounds = 0;
+      while (true) {
+        const state = await contract.getPublicState(gameId);
+        if (Number(state.status) === STATUS_FINISHED) break;
+        const fired = state.playerFiredMask;
+        const cells: number[] = [];
+        for (let c = 0; c < 36 && cells.length < 3; c++) {
+          if ((fired & (1n << BigInt(c))) === 0n) cells.push(c);
+        }
+        await (await contract.connect(signers.player).fireSalvo(gameId, cells)).wait();
+        await resolvePendingSalvo(contract, gameId);
+        const mid = await contract.getPublicState(gameId);
+        if (Number(mid.status) === STATUS_FINISHED) break;
+        await playBotMove(contract, gameId, signers.player);
+        if (++rounds > 20) throw new Error("game did not finish within 20 rounds");
+      }
+      const finalState = await contract.getPublicState(gameId);
+      if (!finalState.winnerIsBot) continue;
+      sawBotWin = true;
+      const forfeits = await contract.queryFilter(contract.filters.StakeForfeited(gameId));
+      expect(forfeits.length).to.eq(1, "exactly one StakeForfeited per game");
+      expect(forfeits[0].args.amount).to.eq(STAKE);
+      const payouts = await contract.queryFilter(contract.filters.Payout(gameId));
+      expect(payouts.length).to.eq(0, "no Payout on a bot win");
+      expect(await contract.housePool()).to.eq(poolBefore + STAKE);
+      // Balance: stake in (+0.001), nothing out — the stake stays in the contract.
+      const balAfter = await ethers.provider.getBalance(address);
+      expect(balAfter).to.eq(balBefore + STAKE);
+      const [placed, settled] = await contract.getStakeState(gameId);
+      expect(placed).to.eq(true);
+      expect(settled).to.eq(true);
+    }
+    expect(sawBotWin).to.eq(true, "no bot win in 4 bad-play games");
+  });
+
+  it("v4 stake: abandon forfeits the stake to the pool", async function () {
+    await (await contract.connect(signers.deployer).fundPool({ value: ethers.parseEther("0.02") })).wait();
+    const poolBefore = await contract.housePool();
+    await (await contract.connect(signers.player).createGameAndDeploy({ value: STAKE })).wait();
+    const tx = await contract.connect(signers.player).abandonGame(1);
+    await expect(tx).to.emit(contract, "StakeForfeited").withArgs(1, signers.player.address, STAKE);
+    await tx.wait();
+    expect(await contract.housePool()).to.eq(poolBefore + STAKE);
+    const [placed, settled] = await contract.getStakeState(1);
+    expect(placed).to.eq(true);
+    expect(settled).to.eq(true);
+    // No-stake game: abandon settles nothing.
+    await contract.connect(signers.player).createGame();
+    await (await contract.connect(signers.player).abandonGame(2)).wait();
+    expect(await contract.housePool()).to.eq(poolBefore + STAKE);
+    const [placed2, settled2] = await contract.getStakeState(2);
+    expect(placed2).to.eq(false);
+    expect(settled2).to.eq(false);
+  });
+
+  it("v4 stake: empty pool pays the stake back only (no reward)", async function () {
+    this.timeout(1200000);
+    // The pool starts empty. A bot win would forfeit the stake into it,
+    // so each attempt uses a FRESH contract until the player wins the
+    // first game — that is the only way the empty-pool case is exercised.
+    let sawPlayerWin = false;
+    for (let attempt = 1; attempt <= 3 && !sawPlayerWin; attempt++) {
+      const fresh = await deployFixture();
+      const c = fresh.contract;
+      expect(await c.housePool()).to.eq(0);
+      await (await c.connect(signers.player).createGameAndDeploy({ value: STAKE })).wait();
+      const { finalState } = await playFullSmartGame(c, 1n, signers.player);
+      if (finalState.winnerIsBot) continue;
+      sawPlayerWin = true;
+      const payouts = await c.queryFilter(c.filters.Payout(1));
+      expect(payouts.length).to.eq(1);
+      expect(payouts[0].args.payout).to.eq(STAKE);
+      expect(payouts[0].args.reward).to.eq(0);
+      expect(await c.housePool()).to.eq(0);
+    }
+    expect(sawPlayerWin).to.eq(true, "no player win in 3 fresh-contract attempts");
   });
 });

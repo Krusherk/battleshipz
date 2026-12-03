@@ -1,9 +1,9 @@
 # Confidential Battleship — Frontend
 
 "Battle At Sea" pirate UI for the Zama Season 5 Confidential Battleship
-(v3, 6×6, salvo vs Bot), wired to the live Sepolia contract.
+(v4, 6×6, salvo vs Bot, 0.001 ETH stake), wired to the live Sepolia contract.
 
-- **Contract (Sepolia, v3):** [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) — deployed 2 Dec 2026, verified on Etherscan
+- **Contract (Sepolia, v4):** [`0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840`](https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840) — deployed 3 Dec 2026, verified on Etherscan
 - **Contract docs:** `../docs/README.md`, `../docs/BUILD_REPORT.md`, `../docs/GAS.md`
 - **Reference art:** `~/workspace/user/media_library/image/IMG_2248.jpeg`
   (recreated with original SVG/CSS assets — the reference image itself is
@@ -13,14 +13,20 @@
 
 1. Connect a wallet (MetaMask) — the app switches you to Sepolia.
 2. **Auto Deploy** — the contract places both fleets at random, in secret,
-   in a single transaction. No decrypt wait. Your own ships stay hidden
-   until you tap **Show my ships** (one signature, only when you ask).
+   in a single transaction, and stakes 0.001 ETH. Win and you get 0.002
+   back; lose and the stake goes to the house pool. No decrypt wait. Your
+   own ships stay hidden until you tap **Show my ships** (one signature,
+   only when you ask).
 3. **Start**, then tap 3 squares on the Enemy Sea and press **Fire Salvo!**
    The contract checks the shots against the encrypted board and returns
    only 3 hit/miss bits. The bot fires back automatically.
 4. First to 7 hits wins. **Reveal Boards** then shows both fleets.
 5. No wallet? **Play Demo (no wallet)** on the start screen plays a full
-   local game with the same UI and rules, no chain.
+   local game with the same UI and rules, no chain — with 100 virtual
+   ZAMA, 10 staked per battle, win pays 20 back. The stake is the point:
+   with money on the line, public fleets would let either side snipe
+   every ship and always win, so the game only works because the fleets
+   are encrypted.
 
 ## Run locally
 
@@ -77,19 +83,23 @@ src/
 
 Game flow (ported from `../scripts/smoke-sepolia-v2.ts`, which played a
 full live game on this contract): connect → `createGameAndDeploy` (one tx:
-create + both fleets) → salvos (`fireSalvo` → public-decrypt 3 hit bits → `resolveSalvo`,
-sunk derived locally from the public hit history — no onchain sunk check
-during rounds) → bot move
+create + both fleets, 0.001 ETH stake escrowed) → salvos (`fireSalvo` →
+public-decrypt 3 hit bits → `resolveSalvo`, sunk derived locally from the
+public hit history — no onchain sunk check during rounds) → bot move
 (targeted plaintext targets need no proof; hunt draws are decrypted,
 3 distinct unfired cells picked, `botPickTargets` redraws on duplicates)
-→ win at 7 hits → `revealBoards` + `confirmReveal`. Fire Salvo and cell
-selection are disabled whenever the onchain phase is not the player's
-turn, so a tap during the bot's move can never reach the contract.
-Every slow step
-shows a status banner with progress ("Deploying fleet…",
+→ win at 7 hits → stake settles (player win: 0.002 ETH payout from the
+house pool; bot win: stake to the pool) → `revealBoards` + `confirmReveal`.
+Fire Salvo and cell selection are disabled whenever the onchain phase is
+not the player's turn, so a tap during the bot's move can never reach the
+contract. Hits paint on the board optimistically the moment the hit bits
+are decrypted, before the resolve tx confirms; the next chain read
+overwrites with the truth, so a failed tx can never leave a wrong board.
+Every slow step shows a status banner with progress ("Deploying fleet…",
 "Decrypting hit/miss…", "Bot is firing…") — never a dead screen.
 Stale-RPC reads are handled by polling state until it reflects the last
-transaction, and public-decrypt retries with backoff (relayer lag).
+transaction, and public-decrypt retries with a tight backoff (3s/6s/9s,
+12s cap; relayer lag).
 
 ## Screenshots (taken 30 Nov 2026, local build, demo mode)
 

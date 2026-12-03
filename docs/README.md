@@ -11,13 +11,13 @@ Built for the **Zama Developer Program Mainnet Season 5 — Special Bounty: Conf
 - **Bounty page:** https://www.zama.org/post/zama-developer-program-mainnet-season-5-confidential-gaming
 - **Submission form:** https://forms.zama.org/zama-developer-program-mainnet-season-5-confidential-gaming
 - **Demo:** not deployed yet — contract is live on Sepolia (below), frontend not built yet
-- **Contract (Sepolia, v3):** [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) — deployed 2 Dec 2026, block 12256281, deploy tx [`0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308`](https://sepolia.etherscan.io/tx/0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308). Verified on Etherscan 2 Dec 2026 ([source code](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4#code)). The superseded v2 deployment was [`0x1353584242De026069643e510C577C3f88A31BfC`](https://sepolia.etherscan.io/address/0x1353584242De026069643e510C577C3f88A31BfC) (30 Nov 2026, verified). Do NOT use the superseded v1 deployment (`0x18F13AEa969c0692d2200B12326a0dB40Af888e7`, 10×10, archived in `archive/v1/`)
+- **Contract (Sepolia, v4):** [`0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840`](https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840) — deployed 3 Dec 2026, block 12263009, deploy tx [`0x83343f81d3809da446335c3ed868a959ce0dfb1f12e9ee99e01b8666c89da066`](https://sepolia.etherscan.io/tx/0x83343f81d3809da446335c3ed868a959ce0dfb1f12e9ee99e01b8666c89da066). Verified on Etherscan 3 Dec 2026 ([source code](https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840#code)). House pool seeded with 0.02 ETH. The superseded v3 deployment was [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4) (2 Dec 2026, verified). Do NOT use the superseded v2 deployment (`0x1353584242De026069643e510C577C3f88A31BfC`, 30 Nov 2026, verified) or v1 (`0x18F13AEa969c0692d2200B12326a0dB40Af888e7`, 10×10, archived in `archive/v1/`)
 - **Video:** Jake to record (3-minute real-person pitch; AI video/voice will not be considered)
 
 ## How to play
 
 1. Open the demo, connect a Sepolia wallet.
-2. **Auto Deploy** — the contract places both fleets at random (see Fairness below). There is no hand placement in this version. Setup is a single transaction (`createGameAndDeploy`: create + both fleets), no waiting on decryptions. Your own ships stay hidden until you tap **Show my ships** — one signature, only when you ask for it.
+2. **Auto Deploy** — the contract places both fleets at random (see Fairness below). There is no hand placement in this version. Setup is a single transaction (`createGameAndDeploy`: create + both fleets), no waiting on decryptions, and it stakes 0.001 ETH: win and you get 0.002 back, lose and the stake goes to the house pool. Your own ships stay hidden until you tap **Show my ships** — one signature, only when you ask for it.
 3. **Start** — the game begins. You shoot first.
 4. Tap three squares on the enemy sea (A–F, 1–6) per turn — a **salvo**. The contract checks the shots against the encrypted board and returns three bits: **hit** or **miss** for each. Nothing else.
 5. The bot shoots back (three squares). First to 7 hits wins — that's the whole enemy fleet.
@@ -171,6 +171,17 @@ in `docs/GAS.md` and `docs/BUILD_REPORT.md`.
 
 ## Deploy to Sepolia
 
+**Done for v4 (3 Dec 2026):** deployed at
+[`0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840`](https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840)
+(block 12263009, deploy tx `0x83343f81d3809da446335c3ed868a959ce0dfb1f12e9ee99e01b8666c89da066`).
+Record: `deployments/sepolia-v4.json`. House pool seeded with 0.02 ETH
+(`fundPool`, tx `0x25ab2012e0ff0fd132243f0b1690114e600cb297d0ac593d5fa00a11f030b62b`).
+Full vs-Bot game smoke test live: see `docs/BUILD_REPORT.md`. **Verified
+on Etherscan 3 Dec 2026** — source code at
+https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840#code
+(`npx hardhat verify --network sepolia 0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840`;
+first attempts failed because Etherscan had not indexed the deployment yet).
+
 **Done for v3 (2 Dec 2026):** deployed at
 [`0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`](https://sepolia.etherscan.io/address/0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4)
 (block 12256281, deploy tx `0x0c9fbcb9039a490d495868fac76bb82c99cc63618bdac097219b15a178b63308`).
@@ -205,7 +216,7 @@ Season 5 criteria (from the official bounty page): gameplay/UX, confidentiality 
 | Criterion | How this entry answers it |
 |---|---|
 | **Gameplay / UX** | A real game people know — Battleship, now fast: 6×6, three ships, three shots per turn, a full game in 6–10 rounds. Vs Bot mode so a judge plays a full game solo in minutes. One-tap Auto Deploy (1 tx, no decrypt wait), one-tap salvos. Pirate "Battle At Sea" art direction, not a grey grid. |
-| **Confidentiality design** | The three-bit rule per turn: only hit/miss bits ever leave the board during play; positions are never decrypted while the game is live. Sunk-ship *type* is public (derivable from the public hit history; the onchain check is only a manual re-check), sunk-ship *position* is not. No commit-reveal, no mid-game reveal, no admin peek. Zone membership is public by design and disclosed, exact cells are not. |
+| **Confidentiality design** | The three-bit rule per turn: only hit/miss bits ever leave the board during play; positions are never decrypted while the game is live. Sunk-ship *type* is public (derivable from the public hit history; the onchain check is only a manual re-check), sunk-ship *position* is not. No commit-reveal, no mid-game reveal, no admin peek. Zone membership is public by design and disclosed, exact cells are not. **The stake is what makes this load-bearing: with 0.001 ETH on the line, public fleets would let either side snipe every ship and always win — the game breaks if the state were public.** |
 | **Fairness** | Fleet placement and bot shots both use onchain `FHE.rand` — no player or server supplies randomness. Same fleet, same rules, both sides. Placement draws are unbiased (power-of-two totals); the only bias anywhere is the bot hunt draw (+0.055%), documented. Every salvo and result is a verifiable Sepolia transaction. |
 | **Functionality** | Full game loop tested end-to-end locally: create → deploy fleets (1 tx each, 0 decrypts) → salvos → hit/miss → sunk derived locally from hits → win at 7 hits → reveal. **And live on Sepolia 30 Nov 2026: full 9-round game, player won 7–5, reveal verified against the user-decrypted board.** |
 | **Demo quality** | Live Sepolia contract + a sub-3-minute real-person video showing a full demo flow: Auto Deploy → Start → salvos → sunk ship → win → reveal. Frontend not built yet; video not recorded yet (Jake). Note for the video: a full live game takes ~12–18 min on Sepolia, so time-lapse the middle rounds. |

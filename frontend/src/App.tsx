@@ -54,6 +54,10 @@ function HowToPlay() {
         <span className="howto-num">4</span>
         <b>The enemy fleet is hidden</b> — that is the whole point: their ships are encrypted, so your hits show as explosions, not boats. Sink a ship and its burning wreck appears on the Enemy Sea. After your salvo, the bot's shots land on your fleet one by one — then you're back on the Enemy Sea to fire again.
       </li>
+      <li>
+        <span className="howto-num">5</span>
+        <b>Every battle has a stake.</b> Live it is 0.001 ETH — win and you get 0.002 back, lose and it goes to the house pool. In the demo you stake 10 ZAMA instead. That is why the fleets have to stay secret: with money on the line, anyone who could see your ships would always win.
+      </li>
     </ol>
   );
 }
@@ -137,11 +141,13 @@ export default function App() {
     // for the next salvo — the player never has to tap back.
     setBoardTab('mine');
     setBotReplay({ cells: res.botTargets, shown: 0 });
+    // v4: snappier replay — 200ms per shot, 400ms hold, then back to
+    // the Enemy Sea. Still shot by shot, just faster.
     for (let i = 0; i < res.botTargets.length; i++) {
-      await sleep(800);
+      await sleep(200);
       setBotReplay((prev) => (prev ? { cells: prev.cells, shown: prev.shown + 1 } : prev));
     }
-    await sleep(1000);
+    await sleep(400);
     setBotReplay(null);
     setBoardTab('enemy');
   }
@@ -189,12 +195,12 @@ export default function App() {
     ? view.busy
     : over
       ? won
-        ? `Victory — You ${view.playerHits} · Bot ${view.botHits}`
+        ? `Victory — You ${view.playerHits} · Bot ${view.botHits}${view.payout ? ` · You won ${view.payout}` : ''}${view.zamaBalance !== null ? ` · ${view.zamaBalance} ZAMA` : ''}${view.pool ? ` · Pool ${view.pool}` : ''}`
         : lost
-          ? `Defeat — You ${view.playerHits} · Bot ${view.botHits}`
+          ? `Defeat — You ${view.playerHits} · Bot ${view.botHits}${view.payout ? ` · ${view.payout}` : ''}${view.zamaBalance !== null ? ` · ${view.zamaBalance} ZAMA` : ''}${view.pool ? ` · Pool ${view.pool}` : ''}`
           : 'Battle over'
       : inGame
-        ? `You ${view.playerHits} hits · Bot ${view.botHits} hits — Round ${round} · First to ${WIN_HITS} · Enemy sunk ${countSunk(sunkMaskFromHits(view.playerHitsCells))}/${TOTAL_SHIPS} · Yours sunk ${countSunk(sunkMaskFromHits(view.botHitsCells))}/${TOTAL_SHIPS}`
+        ? `You ${view.playerHits} hits · Bot ${view.botHits} hits — Round ${round} · First to ${WIN_HITS} · Enemy sunk ${countSunk(sunkMaskFromHits(view.playerHitsCells))}/${TOTAL_SHIPS} · Yours sunk ${countSunk(sunkMaskFromHits(view.botHitsCells))}/${TOTAL_SHIPS}${view.stake ? ` · Stake ${view.stake}` : ''}${view.pool ? ` · Pool ${view.pool}` : ''}${view.zamaBalance !== null ? ` · ${view.zamaBalance} ZAMA` : ''}`
         : view.myShips.length > 0
           ? 'Fleet deployed — press Start to open fire!'
           : 'Ready to set sail, Captain.';
@@ -297,6 +303,11 @@ export default function App() {
                     <h2 className="result-title">
                       {won ? 'Victory!' : lost ? 'Defeat!' : 'Battle Over'}
                     </h2>
+                    {view.payout && (
+                      <p className="deploy-note">
+                        {won ? `You won ${view.payout}.` : view.payout}
+                      </p>
+                    )}
                     {view.status === 'finished' && !view.revealed && (
                       <RopeButton onClick={() => void reveal()} disabled={view.busy != null}>
                         Reveal Boards

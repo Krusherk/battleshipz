@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
-import { BrowserProvider, Contract } from 'ethers';
+import { BrowserProvider, Contract, formatEther, parseEther } from 'ethers';
+import type { EventLog } from 'ethers';
 import type { Eip1193Provider, TransactionResponse } from 'ethers';
 import {
   BOARD_CELLS,
@@ -47,11 +48,43 @@ const PHASE_BOT_RESOLVING = 3;
 /** Ship names in fleet order, for sunk announcements. */
 export const SHIP_NAMES = ['Flagship (3)', 'Raider (2)', 'Sloop (2)'];
 
+/** The stake (v4): 0.001 ETH per live game, win pays 0.002 back. */
+export const STAKE_ETH = '0.001';
+export const WIN_PAYOUT_ETH = '0.002';
+
+/** Demo ZAMA (v4): virtual credits, no wallet, no chain. */
+export const DEMO_ZAMA_START = 100;
+export const DEMO_ZAMA_STAKE = 10;
+export const DEMO_ZAMA_WIN = 20;
+const DEMO_ZAMA_KEY = 'battleshipz-demo-zama-v1';
+
+export function loadDemoZama(): number {
+  try {
+    const raw = window.localStorage.getItem(DEMO_ZAMA_KEY);
+    const n = raw === null ? DEMO_ZAMA_START : Number(raw);
+    return Number.isFinite(n) && n >= 0 && n <= 10000 ? n : DEMO_ZAMA_START;
+  } catch {
+    return DEMO_ZAMA_START;
+  }
+}
+
+function saveDemoZama(n: number): void {
+  try {
+    window.localStorage.setItem(DEMO_ZAMA_KEY, String(n));
+  } catch {
+    // Private mode or blocked storage — the demo still plays, the
+    // balance just does not survive a reload.
+  }
+}
+
 /** Typed view of the game contract (ethers v6 `Contract` declares none of
  *  these methods, so the wrapper is cast once at construction). */
 export type BattleshipContract = Contract & {
   createGame(): Promise<TransactionResponse>;
-  createGameAndDeploy(): Promise<TransactionResponse>;
+  createGameAndDeploy(overrides?: { value?: bigint }): Promise<TransactionResponse>;
+  fundPool(overrides?: { value?: bigint }): Promise<TransactionResponse>;
+  housePool(): Promise<bigint>;
+  getStakeState(gameId: bigint): Promise<[boolean, boolean]>;
   deployFleet(gameId: bigint, isBot: boolean): Promise<TransactionResponse>;
   fireSalvo(
     gameId: bigint,
@@ -213,7 +246,7 @@ export function newlySunkNames(beforeMask: number, afterMask: number): string[] 
 // ---------------------------------------------------------------------------
 // View type — EXACT interface consumed by the UI (src/App.tsx). Do not change.
 // ---------------------------------------------------------------------------
-export type GameView = { status: 'idle'|'placing'|'active'|'finished'|'abandoned'; phase: number; playerHits: number; botHits: number; sunkBot: number; sunkPlayer: number; winnerIsBot: boolean|null; revealed: boolean; playerFired: number[]; botFired: number[]; playerHitsCells: number[]; botHitsCells: number[]; myShips: number[]; revealedBotShips: number[]; revealedMyShips: number[]; busy: string|null; progress: number; log: string[]; gameId: number|null; connected: boolean; address: string|null; };
+export type GameView = { status: 'idle'|'placing'|'active'|'finished'|'abandoned'; phase: number; playerHits: number; botHits: number; sunkBot: number; sunkPlayer: number; winnerIsBot: boolean|null; revealed: boolean; playerFired: number[]; botFired: number[]; playerHitsCells: number[]; botHitsCells: number[]; myShips: number[]; revealedBotShips: number[]; revealedMyShips: number[]; busy: string|null; progress: number; log: string[]; gameId: number|null; connected: boolean; address: string|null; stake: string|null; pool: string|null; payout: string|null; zamaBalance: number|null; };
 
 const initialView: GameView = {
   status: 'idle',
@@ -237,6 +270,10 @@ const initialView: GameView = {
   gameId: null,
   connected: false,
   address: null,
+  stake: null,
+  pool: null,
+  payout: null,
+  zamaBalance: null,
 };
 
 function statusFromChain(status: number): GameView['status'] {
@@ -309,12 +346,18 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
   // -- Resolve a pending salvo, retrying like the smoke script: re-decrypt
   //    fresh and re-send up to 3 times. If the phase has already moved on
   //    (a previous attempt's tx landed but its wait() threw), return
-  //    hits: null and let the caller read the result from the masks. ------
+  //    hits: null and let the caller read the result from the masks.
+  //    `onDecrypted` (v4, optimistic UI): called the moment the hit bits
+  //    are decrypted, BEFORE the resolve tx confirms — the caller paints
+  //    the hits/misses on the board right away instead of waiting for the
+  //    confirmation. The next refreshState() overwrites the view with
+  //    chain truth, so a failed tx can never leave a wrong board behind.
   const resolveSalvoWithRetry = async (
     contract: BattleshipContract,
     gameId: bigint,
     label: string,
     isBot: boolean,
+    onDecrypted?: (hits: boolean[]) => void,
   ): Promise<{ hits: boolean[] | null }> => {
     const expectedPhase = isBot ? PHASE_BOT_RESOLVING : PHASE_PLAYER_RESOLVING;
     let lastErr: unknown = null;
@@ -328,6 +371,8 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
         [...handles],
         `${label} attempt=${attempt}`,
       );
+      const hits = [...handles].map((h) => dec.clearValues[h as `0x${string}`] as boolean);
+      if (onDecrypted) onDecrypted(hits);
       try {
         const tx = isBot
           ? await contract.resolveBotSalvo(
@@ -343,9 +388,7 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
               dec.decryptionProof,
             );
         await tx.wait();
-        return {
-          hits: [...handles].map((h) => dec.clearValues[h as `0x${string}`] as boolean),
-        };
+        return { hits };
       } catch (e) {
         lastErr = e;
         pushLog(`${label} retry ${attempt}: ${errMsg(e)}`);
@@ -408,6 +451,56 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
   // Referenced so the helper above stays in the build (noUnusedLocals);
   // it is deliberately not called during rounds any more.
   void sunkCheckBestEffort;
+
+  // -- Read the stake outcome after a game finishes (v4): the Payout
+  //    event says exactly what the player got, the pool is re-read for
+  //    the HUD. Best-effort — a failed read leaves payout null and the
+  //    game still shows the win/loss.
+  const readStakeResult = async (
+    contract: BattleshipContract,
+    gameId: bigint,
+  ): Promise<void> => {
+    try {
+      const pool = await contract.housePool();
+      const v = viewRef.current;
+      if (v.status !== 'finished') {
+        updateView({ pool: `${formatEther(pool)} ETH` });
+        return;
+      }
+      if (v.winnerIsBot === false) {
+        // Scope the log query to recent blocks: public RPCs cap
+        // eth_getLogs ranges (publicnode: 50k blocks) and an unscoped
+        // queryFilter fails. The payout just happened, so the last
+        // 2000 blocks always cover it.
+        let fromBlock = 0;
+        try {
+          const provider = (
+            contract.runner as unknown as {
+              provider?: { getBlockNumber: () => Promise<number> };
+            } | null
+          )?.provider;
+          if (provider) {
+            const latest = await provider.getBlockNumber();
+            fromBlock = Math.max(0, latest - 2000);
+          }
+        } catch {
+          // Fall back to an unscoped query.
+        }
+        const events = await contract.queryFilter(contract.filters.Payout(gameId), fromBlock);
+        const payoutEth =
+          events.length > 0
+            ? formatEther((events[0] as EventLog).args.payout as bigint)
+            : WIN_PAYOUT_ETH;
+        updateView({ pool: `${formatEther(pool)} ETH`, payout: `${payoutEth} ETH` });
+        pushLog(`You won ${payoutEth} ETH — stake back plus the reward.`);
+      } else {
+        updateView({ pool: `${formatEther(pool)} ETH`, payout: `Stake lost — ${STAKE_ETH} ETH to the house pool` });
+        pushLog(`Bot wins — your ${STAKE_ETH} ETH stake goes to the house pool.`);
+      }
+    } catch (e) {
+      pushLog(`Could not read the stake result: ${errMsg(e)}`);
+    }
+  };
 
   // -- One automatic bot move: preview targets -> fire -> resolve. -------
   // Returns the 3 cells the bot fired at, so the UI can replay them
@@ -507,11 +600,27 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     );
     setBusy('Decrypting hit/miss...', 80);
     const prevBotHits = viewRef.current.botHits;
+    // Optimistic UI (v4): paint the bot's hits the moment the bits are
+    // decrypted, before the resolve tx confirms. refreshState() below
+    // overwrites with chain truth.
+    const applyBotHits = (hits: boolean[]) => {
+      const v = viewRef.current;
+      const merge = (arr: number[], add: number[]) => [...new Set([...arr, ...add])];
+      const hitCells = targets.filter((_, i) => hits[i]);
+      const newBotHitsCells = merge(v.botHitsCells, hitCells);
+      updateView({
+        botFired: merge(v.botFired, targets),
+        botHitsCells: newBotHitsCells,
+        botHits: newBotHitsCells.length,
+        sunkPlayer: sunkMaskFromHits(newBotHitsCells),
+      });
+    };
     const res = await resolveSalvoWithRetry(
       contract,
       gameId,
       'resolveBotSalvo',
       true,
+      applyBotHits,
     );
     const s = await waitForState(
       contract,
@@ -532,6 +641,7 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
     }
     if (s.status === STATUS_FINISHED) {
       pushLog(s.winnerIsBot ? 'Bot wins. Reveal the boards to see how.' : 'You win!');
+      await readStakeResult(contract, gameId);
     }
     return targets;
   };
@@ -652,8 +762,8 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
       // createGameAndDeploy assigns _nextGameId then increments, so the id
       // is known before the tx — same trick as the smoke test.
       const expectedId = await contract.nextGameId();
-      const tx = await contract.createGameAndDeploy();
-      pushLog(`createGameAndDeploy tx ${tx.hash}`);
+      const tx = await contract.createGameAndDeploy({ value: parseEther(STAKE_ETH) });
+      pushLog(`createGameAndDeploy tx ${tx.hash} (stake ${STAKE_ETH} ETH)`);
       await tx.wait();
       gameIdRef.current = expectedId;
       updateView({ gameId: Number(expectedId) });
@@ -667,7 +777,12 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
         throw new Error(`Game did not reach ACTIVE (status=${s.status})`);
       }
       await refreshState();
-      pushLog(`Game #${Number(expectedId)} created — both fleets deployed in one transaction.`);
+      const pool = await contract.housePool().catch(() => null);
+      updateView({
+        stake: `${STAKE_ETH} ETH`,
+        pool: pool === null ? null : `${formatEther(pool)} ETH`,
+      });
+      pushLog(`Game #${Number(expectedId)} created — both fleets deployed in one transaction. Stake ${STAKE_ETH} ETH placed: win and you get ${WIN_PAYOUT_ETH} back, lose and it goes to the house pool.`);
     } catch (e) {
       pushLog(`setupGame failed: ${errMsg(e)}`);
       throw e;
@@ -825,6 +940,21 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
         gameId,
         'resolveSalvo',
         false,
+        // Optimistic UI (v4): paint the hits the moment the bits are
+        // decrypted, before the resolve tx confirms. refreshState()
+        // below overwrites with chain truth.
+        (hits) => {
+          const vv = viewRef.current;
+          const merge = (arr: number[], add: number[]) => [...new Set([...arr, ...add])];
+          const hitCells = cells.filter((_, i) => hits[i]);
+          const newPlayerHitsCells = merge(vv.playerHitsCells, hitCells);
+          updateView({
+            playerFired: merge(vv.playerFired, cells),
+            playerHitsCells: newPlayerHitsCells,
+            playerHits: newPlayerHitsCells.length,
+            sunkBot: sunkMaskFromHits(newPlayerHitsCells),
+          });
+        },
       );
       // Targeted mode: resolveSalvo already fired the bot in the same tx,
       // so the phase is BOT_RESOLVING, not BOT_TURN. Hunt mode still lands
@@ -857,6 +987,7 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
       }
       if (s.status === STATUS_FINISHED) {
         pushLog(s.winnerIsBot ? 'Bot wins. Reveal the boards to see how.' : 'You win!');
+        await readStakeResult(contract, gameId);
         return null;
       }
       // Bot moves automatically after the player's salvo resolves. In the
@@ -866,6 +997,9 @@ export function useGame(): { view: GameView; connect(): Promise<void>; newGame()
       await refreshState();
       return { botTargets };
     } catch (e) {
+      // A failed salvo must not leave an optimistic board behind: re-read
+      // chain state so the view is the truth again.
+      await refreshState().catch(() => undefined);
       pushLog(`fireSalvo failed: ${errMsg(e)}`);
       throw e;
     } finally {
@@ -1010,7 +1144,7 @@ export function useDemoGame(): ReturnType<typeof useGame> {
 
   const demoBotMove = async (): Promise<number[]> => {
     setBusy('Bot is firing...', 60);
-    await sleep(1200);
+    await sleep(200); // v4: demo flies — no long artificial pause
     const v = viewRef.current;
     // Neighbours of unresolved bot hits first, then random unfired cells.
     const candidates: number[] = [];
@@ -1045,6 +1179,8 @@ export function useDemoGame(): ReturnType<typeof useGame> {
     const botHits = newBotHitsCells.length;
     const sunkPlayer = demoSunkMask(DEMO_MY_FLEET, newBotHitsCells);
     const finished = botHits >= 7;
+    // v4 ZAMA: the bot's win costs the player the 10 ZAMA stake.
+    const payout = finished ? '−10 ZAMA' : null;
     updateView({
       botFired: newBotFired,
       botHitsCells: newBotHitsCells,
@@ -1053,11 +1189,12 @@ export function useDemoGame(): ReturnType<typeof useGame> {
       status: finished ? 'finished' : 'active',
       phase: finished ? v.phase : PHASE_PLAYER_TURN,
       winnerIsBot: finished ? true : null,
+      payout,
     });
     pushLog(
       `Bot fired at ${targets.join(', ')} — ${targets.filter((c) => DEMO_MY_FLEET.includes(c)).length} hit(s).`,
     );
-    if (finished) pushLog('Bot wins. Reveal the boards to see how.');
+    if (finished) pushLog('Bot wins — your 10 ZAMA stake goes to the house.');
     return targets;
   };
 
@@ -1065,8 +1202,8 @@ export function useDemoGame(): ReturnType<typeof useGame> {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy('Connecting wallet...', 50);
-    await sleep(400);
-    updateView({ connected: true, address: 'Demo (no wallet)' });
+    await sleep(100); // v4: demo flies — no long artificial pause
+    updateView({ connected: true, address: 'Demo (no wallet)', zamaBalance: loadDemoZama() });
     pushLog('Demo mode — no wallet, no chain. Fleets are local and visible.');
     busyRef.current = false;
     setBusy(null);
@@ -1076,7 +1213,7 @@ export function useDemoGame(): ReturnType<typeof useGame> {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy('Creating game...', 30);
-    await sleep(400);
+    await sleep(100); // v4: demo flies — no long artificial pause
     gameIdRef.current = 1;
     updateView({ gameId: 1, status: 'placing', phase: PHASE_PLAYER_TURN });
     pushLog('Demo game #1 created — deploy your fleet.');
@@ -1088,13 +1225,25 @@ export function useDemoGame(): ReturnType<typeof useGame> {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy('Deploying your fleet...', 40);
-    await sleep(600);
+    await sleep(150); // v4: demo flies — no long artificial pause
+    // v4 ZAMA stake: 10 ZAMA per battle, from the saved balance. Out of
+    // ZAMA, the balance tops back up to 100 with a note.
+    let zama = loadDemoZama();
+    if (zama < DEMO_ZAMA_STAKE) {
+      zama = DEMO_ZAMA_START;
+      pushLog('Out of ZAMA — topped back up to 100.');
+    }
+    zama -= DEMO_ZAMA_STAKE;
+    saveDemoZama(zama);
     updateView({
       myShips: [...DEMO_MY_FLEET],
       status: 'active',
       phase: PHASE_PLAYER_TURN,
+      stake: `${DEMO_ZAMA_STAKE} ZAMA`,
+      zamaBalance: zama,
     });
     pushLog(`Your fleet: ${DEMO_MY_FLEET.join(', ')}`);
+    pushLog(`Staked ${DEMO_ZAMA_STAKE} ZAMA — win and you get ${DEMO_ZAMA_WIN} back. Lose and the 10 is gone.`);
     pushLog('Fleets deployed — battle stations!');
     busyRef.current = false;
     setBusy(null);
@@ -1144,9 +1293,9 @@ export function useDemoGame(): ReturnType<typeof useGame> {
         throw new Error('Select exactly 3 cells to fire.');
       }
       const cells = [...selectedRef.current];
-      await sleep(600);
+      await sleep(150); // v4: demo flies — no long artificial pause
       setBusy('Decrypting hit/miss...', 70);
-      await sleep(400);
+      await sleep(100); // v4: demo flies — no long artificial pause
       const newPlayerFired = [...v.playerFired, ...cells];
       const newPlayerHitsCells = [
         ...v.playerHitsCells,
@@ -1170,7 +1319,11 @@ export function useDemoGame(): ReturnType<typeof useGame> {
         `You fired at ${cells.join(', ')} — ${cells.filter((c) => DEMO_BOT_FLEET.includes(c)).length} hit(s).`,
       );
       if (finished) {
-        pushLog('You win!');
+        // v4 ZAMA: win pays 20 back (stake 10 + reward 10).
+        const zama = loadDemoZama() + DEMO_ZAMA_WIN;
+        saveDemoZama(zama);
+        updateView({ zamaBalance: zama, payout: `+${DEMO_ZAMA_WIN} ZAMA` });
+        pushLog(`You win! +${DEMO_ZAMA_WIN} ZAMA.`);
         return null;
       }
       const botTargets = await demoBotMove();
@@ -1189,7 +1342,7 @@ export function useDemoGame(): ReturnType<typeof useGame> {
       if (viewRef.current.status !== 'finished') {
         throw new Error('Boards can only be revealed after the game finishes.');
       }
-      await sleep(500);
+      await sleep(150); // v4: demo flies — no long artificial pause
       updateView({
         revealedMyShips: [...DEMO_MY_FLEET],
         revealedBotShips: [...DEMO_BOT_FLEET],
@@ -1203,11 +1356,13 @@ export function useDemoGame(): ReturnType<typeof useGame> {
   }, []);
 
   const playAgain = useCallback((): void => {
-    const { connected, address } = viewRef.current;
+    // v4: the ZAMA balance survives Play Again — it is the player's
+    // demo bankroll, not part of one battle.
+    const { connected, address, zamaBalance } = viewRef.current;
     gameIdRef.current = null;
     selectedRef.current = [];
     setSelected([]);
-    const fresh: GameView = { ...initialView, connected, address };
+    const fresh: GameView = { ...initialView, connected, address, zamaBalance };
     viewRef.current = fresh;
     setView(fresh);
   }, []);

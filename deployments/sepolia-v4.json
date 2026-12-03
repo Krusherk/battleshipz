@@ -1,0 +1,22 @@
+{
+  "contract": "ConfidentialBattleship",
+  "version": "v4",
+  "network": "sepolia",
+  "chainId": 11155111,
+  "address": "0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840",
+  "deployTx": "0x83343f81d3809da446335c3ed868a959ce0dfb1f12e9ee99e01b8666c89da066",
+  "deployBlock": 12263009,
+  "deployGasUsed": 28359810,
+  "deployGasPriceWei": 10000018,
+  "deployCostEth": "0.00028359861047658",
+  "deployer": "0x133aa08b90246344227cF0ba546beb471A406A8e",
+  "deployedAt": "2026-12-03T12:18:36.629Z",
+  "balanceBeforeEth": "0.04549783553022884",
+  "balanceAfterEth": "0.025214236916903485",
+  "poolSeedEth": "0.02",
+  "poolSeedTx": "0x25ab2012e0ff0fd132243f0b1690114e600cb297d0ac593d5fa00a11f030b62b",
+  "housePoolEth": "0.02",
+  "etherscan": "https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840",
+  "verified": true,
+  "verificationNote": "Verified on Etherscan 3 Dec 2026 via npx hardhat verify --network sepolia (Etherscan API V2 single-key config; first attempts failed because Etherscan had not indexed the deployment yet). Source: https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840#code"
+}

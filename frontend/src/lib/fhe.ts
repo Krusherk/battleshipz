@@ -106,7 +106,10 @@ export async function publicDecryptWithRetry(
       lastErr = e;
       // eslint-disable-next-line no-console
       console.warn(`[fhe] publicDecrypt retry ${label} attempt=${attempt}`, e);
-      if (attempt < maxAttempts) await sleep(5000 * attempt);
+      // Tight backoff (v4): 3s, 6s, 9s, then 12s cap. The relayer lag is
+      // usually 5-20s, so the old 5s/10s/15s steps wasted most of a round
+      // waiting between attempts that would already have succeeded.
+      if (attempt < maxAttempts) await sleep(Math.min(3000 * attempt, 12000));
     }
   }
   throw lastErr;
@@ -239,7 +242,7 @@ export async function waitForState(
       });
       return s;
     }
-    await sleep(1000); // poll every 1s so a confirmed tx is noticed sooner
+    await sleep(750); // poll every 750ms so a confirmed tx is noticed sooner
     s = await readPublicState(contract, gameId);
   }
   return s;

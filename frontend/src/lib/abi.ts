@@ -1,12 +1,12 @@
 // ConfidentialBattleship ABI — copied EXACTLY from the compiled artifact:
 //   artifacts/contracts/ConfidentialBattleship.sol/ConfidentialBattleship.json
-// (v3, deployed Sepolia 2 Dec 2026). Do not hand-edit entries; regenerate
+// (v4, deployed Sepolia 3 Dec 2026). Do not hand-edit entries; regenerate
 // from the artifact after any contract change.
 // No secrets here: the contract address and the public Sepolia RPC are public.
 
 import type { InterfaceAbi } from 'ethers';
 
-export const CONTRACT_ADDRESS = '0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4';
+export const CONTRACT_ADDRESS = '0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840';
 export const SEPOLIA_CHAIN_ID = 11155111;
 export const SEPOLIA_RPC_URL = 'https://ethereum-sepolia-rpc.publicnode.com';
 export const SEPOLIA_CHAIN_ID_HEX = '0xaa36a7'; // 11155111
@@ -28,6 +28,11 @@ export const WIN_HITS = 7;
 export const SALVO_SIZE = 3;
 
 export const CONTRACT_ABI: InterfaceAbi = [
+  {
+    "inputs": [],
+    "stateMutability": "nonpayable",
+    "type": "constructor"
+  },
   {
     "inputs": [],
     "name": "AlreadyRevealed",
@@ -56,6 +61,11 @@ export const CONTRACT_ABI: InterfaceAbi = [
   {
     "inputs": [],
     "name": "HandlesMismatch",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "IncorrectStake",
     "type": "error"
   },
   {
@@ -90,12 +100,22 @@ export const CONTRACT_ABI: InterfaceAbi = [
   },
   {
     "inputs": [],
+    "name": "NotOwner",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "NotPlacing",
     "type": "error"
   },
   {
     "inputs": [],
     "name": "NotPlayer",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "PayoutFailed",
     "type": "error"
   },
   {
@@ -132,6 +152,11 @@ export const CONTRACT_ABI: InterfaceAbi = [
   {
     "inputs": [],
     "name": "ZamaProtocolUnsupported",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "ZeroAmount",
     "type": "error"
   },
   {
@@ -247,6 +272,62 @@ export const CONTRACT_ABI: InterfaceAbi = [
     "anonymous": false,
     "inputs": [
       {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "gameId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "player",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "payout",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "reward",
+        "type": "uint256"
+      }
+    ],
+    "name": "Payout",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "funder",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "poolBalance",
+        "type": "uint256"
+      }
+    ],
+    "name": "PoolFunded",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
         "indexed": false,
         "internalType": "bytes32[]",
         "name": "handlesList",
@@ -341,6 +422,56 @@ export const CONTRACT_ABI: InterfaceAbi = [
       }
     ],
     "name": "ShipSunk",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "gameId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "player",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "name": "StakeForfeited",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "gameId",
+        "type": "uint256"
+      },
+      {
+        "indexed": true,
+        "internalType": "address",
+        "name": "player",
+        "type": "address"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "amount",
+        "type": "uint256"
+      }
+    ],
+    "name": "StakePlaced",
     "type": "event"
   },
   {
@@ -449,6 +580,19 @@ export const CONTRACT_ABI: InterfaceAbi = [
   },
   {
     "inputs": [],
+    "name": "REWARD_AMOUNT",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
     "name": "SALVO_SIZE",
     "outputs": [
       {
@@ -468,6 +612,19 @@ export const CONTRACT_ABI: InterfaceAbi = [
         "internalType": "uint8",
         "name": "",
         "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "STAKE_AMOUNT",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",
@@ -546,6 +703,19 @@ export const CONTRACT_ABI: InterfaceAbi = [
         "internalType": "uint8",
         "name": "",
         "type": "uint8"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "WIN_PAYOUT",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
       }
     ],
     "stateMutability": "view",
@@ -692,7 +862,7 @@ export const CONTRACT_ABI: InterfaceAbi = [
         "type": "uint256"
       }
     ],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -729,6 +899,13 @@ export const CONTRACT_ABI: InterfaceAbi = [
     "name": "fireSalvo",
     "outputs": [],
     "stateMutability": "nonpayable",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "fundPool",
+    "outputs": [],
+    "stateMutability": "payable",
     "type": "function"
   },
   {
@@ -979,6 +1156,43 @@ export const CONTRACT_ABI: InterfaceAbi = [
     "type": "function"
   },
   {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "gameId",
+        "type": "uint256"
+      }
+    ],
+    "name": "getStakeState",
+    "outputs": [
+      {
+        "internalType": "bool",
+        "name": "stakePlaced",
+        "type": "bool"
+      },
+      {
+        "internalType": "bool",
+        "name": "stakeSettled",
+        "type": "bool"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "housePool",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [],
     "name": "nextGameId",
     "outputs": [
@@ -986,6 +1200,19 @@ export const CONTRACT_ABI: InterfaceAbi = [
         "internalType": "uint256",
         "name": "",
         "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "owner",
+    "outputs": [
+      {
+        "internalType": "address",
+        "name": "",
+        "type": "address"
       }
     ],
     "stateMutability": "view",

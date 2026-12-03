@@ -81,7 +81,8 @@
     "build:ts": "tsc --project tsconfig.json",
     "typechain": "cross-env TS_NODE_TRANSPILE_ONLY=true hardhat typechain",
     "chain": "hardhat node --network hardhat",
-    "deploy:sepolia": "cross-env TS_NODE_TRANSPILE_ONLY=true hardhat run scripts/deploy.ts --network sepolia"
+    "deploy:sepolia": "cross-env TS_NODE_TRANSPILE_ONLY=true hardhat run scripts/deploy.ts --network sepolia",
+    "deploy:sepolia:v4": "cross-env TS_NODE_TRANSPILE_ONLY=true hardhat run scripts/deploy-v4.ts --network sepolia"
   },
   "overrides": {
     "ws@>=7.0.0 <7.5.10": ">=7.5.10",

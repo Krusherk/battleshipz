@@ -1,6 +1,38 @@
 # Gas / HCU measurements
 
-## v3 LIVE on Sepolia — measured 2 Dec 2026 (CURRENT)
+## v4 LIVE on Sepolia — measured 3 Dec 2026 (CURRENT)
+
+Full game 1 on `0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840`
+(`scripts/smoke-sepolia-v4.ts`, log `deployments/smoke-v4.log.jsonl`).
+Bot won 7–5 in 6 rounds; 23 txs incl. retries after 2 transient failures
+(a reverted `resolveSalvo` and a bot-hunt redraw miss, both recovered by
+the script's retry paths). Setup → finish ~7m00s; setup → reveal verified
+~8m05s of active game time. Per-round ~70s (v3: ~75s) — the live floor is
+Sepolia block time + decrypt latency, which did not change; v4's wins are
+responsiveness (optimistic paint, tighter backoff, 750ms polling, snappier
+replay), not total time. Public decrypts: 19 calls, avg 4.9s, max 9.5s.
+Stake: escrowed 0.001 at setup; bot won, so exactly one `StakeForfeited`
+event, 0.001 ETH, pool now 0.021 ETH. (Player-win payout of 0.002 ETH is
+covered by the 24 unit tests; it did not trigger live because the bot won.)
+
+| Step | Gas (range, live) |
+| --- | --- |
+| `createGameAndDeploy` (setup + both fleets + 0.001 ETH stake) | 8,412,756 |
+| `fireSalvo` (3 shots) | 3,520,089–4,299,437 |
+| `resolveSalvo` (3 hit bits) | 3,921,264–4,124,651 |
+| `resolveSalvoRecovered` (retry path) | 996,573–1,581,795 |
+| `botFireSalvo` (hunt path) | 3,964,564–3,968,504 |
+| `resolveBotSalvo` (3 hit bits) | 423,293–449,651 |
+| `revealBoards` | 3,271,379 |
+| `confirmReveal` | 646,401 |
+| **Game total** | **63,336,378 gas across 23 txs (~0.0095 ETH at Sepolia's ~0.01–0.15 gwei gas prices) + the 0.001 ETH stake forfeited (bot won)** |
+
+Mock `createGameAndDeploy` (with the 0.001 ETH stake): 3,014,313 gas /
+11,959,856 HCU — same HCU as v3, +2,144 gas for the stake escrow.
+Deploy (contract creation): 28,359,810 gas, block 12263009. Pool seeded
+0.02 ETH (`fundPool`).
+
+## v3 LIVE on Sepolia — measured 2 Dec 2026 (superseded by v4, 3 Dec 2026)
 
 Full game 1 on `0x64186b68eeE6A8b5DD32664dCbEF1f84e437AdE4`
 (`scripts/smoke-sepolia-v3.ts`, log `deployments/smoke-v3.log.jsonl`).
