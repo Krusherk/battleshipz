@@ -1,20 +1,18 @@
 /**
- * HomeScreen — the title screen, like IMG_2276.jpeg ("Battle At Sea").
+ * HomeScreen — the title screen, built from the SAME pieces as the
+ * game page (IMG_2379.jpeg): the generated parchment header with the
+ * "Battle At Sea" bubble logo + skull flag (rendered by Header in
+ * App.tsx, shared with the game screen so the two cannot drift
+ * apart), and below it a parchment panel exactly like the game's
+ * bottom panel — skull, Start Battle, How to Play, and the stake
+ * line. No separate poster, no typed title: the logo lives in the
+ * header image, and the buttons are real UI.
  *
- * The whole title screen is ONE generated asset (homeScene): the
- * "Battle At Sea" bubble logo, the skull flag, the two galleons,
- * the smoke, the wood frame with gold rope — drawn as a picture,
- * not typed as text. A font can never match the reference logo's
- * hand-drawn, bouncing wooden letters, so the logo lives in the
- * image. Only the buttons are real UI: Start Battle (a real
- * RopeButton) and How to Play.
- *
- * It moves a little: the poster slowly zooms, and the Start button
- * glows. All motion is CSS; nothing here is a video.
+ * It moves a little: the Start button glows. All motion is CSS;
+ * nothing here is a video.
  */
 
-import { homeScene } from '../assets/images';
-import { RopeButton } from './Panels';
+import { RopeButton, SkullBones } from './Panels';
 
 export interface HomeScreenProps {
   onStart: () => void;
@@ -23,15 +21,8 @@ export interface HomeScreenProps {
 
 export default function HomeScreen({ onStart, onHelp }: HomeScreenProps) {
   return (
-    <section className="home" aria-label="Battle At Sea — home">
-      <div className="home-hero">
-        <img
-          className="home-scene"
-          src={homeScene}
-          alt="Battle At Sea — two pirate galleons battling under a skull-and-crossbones flag"
-          draggable={false}
-        />
-      </div>
+    <section className="parchment bottom-panel home-panel" aria-label="Battle At Sea — home">
+      <SkullBones className="bottom-skull" />
       <div className="home-actions">
         <RopeButton onClick={onStart} ariaLabel="Start battle">
           Start Battle
@@ -39,13 +30,13 @@ export default function HomeScreen({ onStart, onHelp }: HomeScreenProps) {
         <button type="button" className="home-help" onClick={onHelp}>
           How to Play
         </button>
+        <p className="home-tagline">
+          Fleets encrypted on Zama — no one sees your ships until the battle is over.
+        </p>
+        <p className="home-tagline">
+          Stake ZAMA. Win the battle. Nobody can peek at your fleet.
+        </p>
       </div>
-      <p className="home-tagline">
-        Fleets encrypted on Zama — no one sees your ships until the battle is over.
-      </p>
-      <p className="home-tagline">
-        Stake ZAMA. Win the battle. Nobody can peek at your fleet.
-      </p>
     </section>
   );
 }

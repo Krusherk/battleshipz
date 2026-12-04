@@ -69,8 +69,8 @@ export default function App() {
   const { view, connect, setupGame, autoDeploy, showMyShips, startGame, toggleCell, selected, fireSalvo, reveal, playAgain } = demoMode ? demo : live;
   const [boardTab, setBoardTab] = useState<'mine' | 'enemy'>('mine');
   const [showHelp, setShowHelp] = useState(false);
-  // Homepage first: the title screen (IMG_2276.jpeg). Start Battle
-  // takes you to the game screen; Home takes you back here.
+  // Homepage first: the title screen. Start Battle takes you to the
+  // game screen; Home takes you back here.
   const [showHome, setShowHome] = useState(true);
   // Bot replay: after the player's salvo the bot's 3 reply shots are
   // shown landing on the player's fleet one by one ({cells, shown}).
@@ -85,9 +85,11 @@ export default function App() {
   const won = view.status === 'finished' && view.winnerIsBot === false;
   const lost = view.status === 'finished' && view.winnerIsBot === true;
 
-  // Show the enemy board once the battle is on (that is where you fire);
-  // your own fleet while deploying, so you can see the ships land.
-  const showingEnemy = view.status === 'active' ? boardTab === 'enemy' : boardTab === 'mine';
+  // The tab means what it says, in every state: 'mine' shows your
+  // fleet, 'enemy' shows the Enemy Sea — including after the game
+  // ends. (The old version inverted the tab when the status was not
+  // 'active', so after a win/loss Your Fleet showed the bot's board.)
+  const showingEnemy = boardTab === 'enemy';
 
   async function handleAutoDeploy() {
     // One transaction for setup: create the game AND deploy both fleets.
@@ -206,12 +208,13 @@ export default function App() {
           : 'Ready to set sail, Captain.';
 
   return (
-    <div className={`bs-app${showHome ? ' home-mode' : ''}`}>
+    <div className="bs-app">
       <div className="bs-frame">
         <div className="bs-inner">
-          {!showHome && (
-            <Header onHome={handleGoHome} onHelp={() => setShowHelp((v) => !v)} />
-          )}
+          {/* The header is the same on the title screen and the game
+              screen: same parchment banner, same logo, same medallions —
+              the homepage looks exactly like the game page. */}
+          <Header onHome={handleGoHome} onHelp={() => setShowHelp((v) => !v)} />
 
           {showHelp ? (
             <section className="parchment start-panel" aria-label="How to play">
