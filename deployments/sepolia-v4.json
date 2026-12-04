@@ -16,6 +16,19 @@
   "poolSeedEth": "0.02",
   "poolSeedTx": "0x25ab2012e0ff0fd132243f0b1690114e600cb297d0ac593d5fa00a11f030b62b",
   "housePoolEth": "0.02",
+  "smokeTest": {
+    "result": "PASSED 3 Dec 2026 — game 1, deployer as player, bot won 7-5 in 6 rounds",
+    "setupToFinishS": 425,
+    "setupToRevealVerifiedActiveS": 491,
+    "txs": 23,
+    "totalGas": 63336378,
+    "stakeSettlement": "bot won — exactly one StakeForfeited event, 0.001 ETH; stakeSettled=true; pool now 0.021 ETH",
+    "reveal": "player cells [1,2,3,20,21,27,33], bot cells [3,4,5,14,15,32,33]; own-board decrypt matched; sunk counts matched (bot 3, player 7); all 7 hits verified",
+    "log": "deployments/smoke-v4.log.jsonl"
+  },
+  "deployerBalanceAfterSmokeEth": "0.014723895862666172",
+  "housePoolAfterSmokeEth": "0.021",
+  "githubCommit": "a3d8bf34319e6872a4fbc3b50b34225aca42433a",
   "etherscan": "https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840",
   "verified": true,
   "verificationNote": "Verified on Etherscan 3 Dec 2026 via npx hardhat verify --network sepolia (Etherscan API V2 single-key config; first attempts failed because Etherscan had not indexed the deployment yet). Source: https://sepolia.etherscan.io/address/0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840#code"

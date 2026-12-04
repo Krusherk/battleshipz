@@ -6,8 +6,8 @@ Full game 1 on `0x544926D5BA4106Ed34BD580f5E49AeE8DbFc5840`
 (`scripts/smoke-sepolia-v4.ts`, log `deployments/smoke-v4.log.jsonl`).
 Bot won 7–5 in 6 rounds; 23 txs incl. retries after 2 transient failures
 (a reverted `resolveSalvo` and a bot-hunt redraw miss, both recovered by
-the script's retry paths). Setup → finish ~7m00s; setup → reveal verified
-~8m05s of active game time. Per-round ~70s (v3: ~75s) — the live floor is
+the script's retry paths). Setup → finish ~7m05s; setup → reveal verified
+~8m11s of active game time. Per-round ~71s (v3: ~75s) — the live floor is
 Sepolia block time + decrypt latency, which did not change; v4's wins are
 responsiveness (optimistic paint, tighter backoff, 750ms polling, snappier
 replay), not total time. Public decrypts: 19 calls, avg 4.9s, max 9.5s.

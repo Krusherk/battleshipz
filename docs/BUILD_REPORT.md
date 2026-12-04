@@ -60,8 +60,8 @@ back only.
 **Live full game** (`scripts/smoke-sepolia-v4.ts`, log
 `deployments/smoke-v4.log.jsonl`) — game 1 on the v4 contract, deployer as
 player, smart targeting. **PASSED 3 Dec 2026: bot won 7–5 in 6 rounds.**
-Setup → finish **~7m00s** wall clock; setup → reveal verified **~8m05s**
-of active game time (v3: 11m17s over 9 rounds). Per-round ~70s (v3: ~75s)
+Setup → finish **~7m05s** wall clock; setup → reveal verified **~8m11s**
+of active game time (v3: 11m17s over 9 rounds). Per-round ~71s (v3: ~75s)
 — the live floor is Sepolia block time + decrypt latency, which did not
 change; v4's wins are responsiveness (optimistic paint, tighter backoff,
 750ms polling, snappier replay), not total time. 23 txs total incl.
