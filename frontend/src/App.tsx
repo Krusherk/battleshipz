@@ -207,8 +207,11 @@ export default function App() {
           ? 'Fleet deployed — press Start to open fire!'
           : 'Ready to set sail, Captain.';
 
+  // v6: the homepage is NOT the 600px game shell — it gets the wide
+  // landscape title-screen layout (bs-home). The game screen keeps
+  // the 600px shell untouched.
   return (
-    <div className="bs-app">
+    <div className={`bs-app${showHome ? ' bs-home' : ''}`}>
       <div className="bs-frame">
         <div className="bs-inner">
           {/* The header is the same on the title screen and the game
